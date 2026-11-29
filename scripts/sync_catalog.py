@@ -276,6 +276,7 @@ def sync() -> int:
         by_sha = {}
         for version in versions:
             if re.fullmatch(r"[a-f0-9]{40}", str(version.get("sha", ""))):
+                by_sha.pop(version["sha"], None)
                 by_sha[version["sha"]] = version
         history[name] = list(by_sha.values())[-12:]
     catalog["meta"] = {"tracked": tracked, "registered": registered,
