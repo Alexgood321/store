@@ -28,6 +28,8 @@ on:
       - 'sync_sources.json'
       - 'catalog_seed.json'
       - 'scripts/sync_catalog.py'
+      - 'scripts/publish_catalog_release.py'
+      - 'tests/test_catalog_autoversion.py'
       - '.github/workflows/store-tests.yml'
   pull_request:
     paths:
@@ -55,6 +57,8 @@ on:
       - 'sync_sources.json'
       - 'catalog_seed.json'
       - 'scripts/sync_catalog.py'
+      - 'scripts/publish_catalog_release.py'
+      - 'tests/test_catalog_autoversion.py'
       - '.github/workflows/store-tests.yml'
 
 jobs:
@@ -93,7 +97,8 @@ jobs:
       - run: node --check tests/store-shield-ads.cjs
       - run: node tests/store-shield-ads.cjs
       - run: node tests/store-external-lgbt.cjs
-      - run: python3 -m py_compile scripts/sync_catalog.py
+      - run: python3 -m py_compile scripts/sync_catalog.py scripts/publish_catalog_release.py
+      - run: python3 tests/test_catalog_autoversion.py
       - run: python3 tests/test_registry_sync.py
       - run: python3 -m json.tool sync_sources.json > /dev/null
       - run: python3 -m json.tool catalog_seed.json > /dev/null
