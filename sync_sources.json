@@ -84,6 +84,12 @@
       "path": "shield-ads/lampa-shield-ads.js",
       "ref": "main",
       "owned": true
+    },
+    "LGBT Unblock": {
+      "repo": "Milording/lampa",
+      "path": "lgbt.js",
+      "ref": "main",
+      "owned": false
     }
   },
   "policy": {
