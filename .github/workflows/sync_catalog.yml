@@ -14,6 +14,7 @@ on:
       - 'torrent_styles_v2.js'
       - 'my_store_runtime.js'
       - 'scripts/sync_catalog.py'
+      - 'scripts/publish_catalog_release.py'
       - '.github/workflows/sync_catalog.yml'
 
 permissions:
@@ -42,35 +43,9 @@ jobs:
           esac
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Commit with retry against concurrent pushes
+      - name: Publish catalog and bump My Store version on actual changes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -eu
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for attempt in 1 2 3 4; do
-            git fetch origin main
-            git reset --hard origin/main
-            python3 scripts/sync_catalog.py
-            git add live_catalog.json
-            if git diff --cached --quiet; then
-              echo "No new plugin revisions"
-              exit 0
-            fi
-            git commit -m "chore: synchronize tracked Lampa plugin revisions"
-            if git push origin HEAD:main; then
-              # The mutable @main jsDelivr fallback can stay cached for hours;
-              # purge it only after a real catalog change, never each poll.
-              if ! curl --fail --silent --show-error --max-time 15 --retry 2 \
-                "https://purge.jsdelivr.net/gh/Alexgood321/store@main/live_catalog.json"; then
-                echo "::warning::jsDelivr cache purge failed; raw GitHub remains primary."
-              fi
-              echo "Catalog synchronized"
-              exit 0
-            fi
-            echo "Concurrent push detected (attempt $attempt); retrying"
-            sleep 3
-          done
-          echo "Unable to push after four attempts" >&2
-          exit 1
+          set -euo pipefail
+          python3 scripts/publish_catalog_release.py

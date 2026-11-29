@@ -12,7 +12,7 @@
   var LAST_GOOD_KEY = 'alexgood321_store_boot_last_good_v1';
   var PRIOR_GOOD_KEY = 'alexgood321_store_boot_prior_good_v1';
   var NEXT_RELEASE_KEY = 'alexgood321_store_boot_checked_release_v1';
-  var state = {loader_version:'1.1.1',status:'starting',sha:'',version:'',
+  var state = {loader_version:'1.1.2',status:'starting',sha:'',version:'',
     source:'',checked_at:0,last_error:'',catalog_fresh:false,catalog_checked_at:'',
     available_sha:'',available_version:'',
     metrics:{started_at:Date.now(),catalog_ms:0,runtime_ms:0,boot_ms:0,fallback_attempts:0}};
@@ -276,8 +276,25 @@
     }
 
     if (primary) {
-      loadCandidate(listCandidates(primary),0,false);
-      latestCommit(function (latest) { rememberLatest(latest); });
+      // Prefer the current verified SHA before evaluating a stale cached
+      // runtime. Fall back quickly when the network is slow or unavailable.
+      var started = false;
+      var timer = setTimeout(function () {
+        if (started) return;
+        started = true;
+        loadCandidate(listCandidates(primary),0,false);
+      }, 1800);
+      latestCommit(function (latest) {
+        rememberLatest(latest);
+        if (started) return;
+        started = true;
+        if (typeof clearTimeout === 'function') clearTimeout(timer);
+        var chosen = latest && isSHA(latest.sha) ? latest : primary;
+        if (chosen !== primary && primary.version && chosen.version &&
+            compareVersions(chosen.version,primary.version) < 0)
+          chosen = primary;
+        loadCandidate(listCandidates(chosen),0,false);
+      });
     } else {
       latestCommit(function (latest) {
         rememberLatest(latest);
