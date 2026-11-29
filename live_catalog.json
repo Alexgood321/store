@@ -396,10 +396,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "ed2139ba2d08b5e38b77fec121340bbd844e7ced",
+        "sha": "4eef3e23f2233004ac5f23c0a4c569b892df9b5c",
         "version": "3.6.11",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-11-29T12:00:05Z"
+        "published_at": "2026-11-29T11:59:40Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -687,11 +687,6 @@
       ],
       "My Store": [
         {
-          "sha": "b0c068c26374db40354505f2a5a0fe1ae8bb44ec",
-          "version": "3.6.1",
-          "published_at": "2026-11-06T23:57:12Z"
-        },
-        {
           "sha": "112131da6fc511bbb269c9bf7b881fa865eff441",
           "version": "3.6.2",
           "published_at": "2026-11-07T00:14:39Z"
@@ -879,6 +874,6 @@
       ]
     },
     "auto_update_installed": false,
-    "last_checked_at": "2026-11-29T12:00:02Z"
+    "last_checked_at": "2026-11-29T12:02:15Z"
   }
 }
