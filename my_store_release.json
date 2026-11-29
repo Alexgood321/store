@@ -4,7 +4,7 @@
   "runtime": {
     "path": "my_store_runtime.js",
     "version": "3.6.11",
-    "sha": "4eef3e23f2233004ac5f23c0a4c569b892df9b5c"
+    "sha": "ed2139ba2d08b5e38b77fec121340bbd844e7ced"
   },
   "loader": {
     "path": "my_store_loader.js",
