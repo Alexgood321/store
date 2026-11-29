@@ -145,6 +145,9 @@ def pin_runtime(sha: str, published_at: str, version: str) -> None:
     for entry in history + [{"sha": sha, "version": version,
                             "published_at": published_at}]:
         if re.fullmatch(r"[a-f0-9]{40}", str(entry.get("sha", ""))):
+            # Reinsert to keep the current release at the history tail
+            # even if an interrupted prior run appended a false SHA.
+            by_sha.pop(entry["sha"], None)
             by_sha[entry["sha"]] = entry
     meta["history"]["My Store"] = list(by_sha.values())[-12:]
     write_json(CATALOG, catalog)

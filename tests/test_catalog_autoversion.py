@@ -90,5 +90,16 @@ with tempfile.TemporaryDirectory() as tmp:
     publisher.pin_runtime(sha, "2026-11-29T12:00:00Z", version)
     assert len(publisher.read_json(publisher.CATALOG)
                ["meta"]["history"]["My Store"]) == 2
+    # A mistaken same-version pin from a shallow checkout must be moved
+    # behind the true current runtime commit when it is corrected.
+    stale = publisher.read_json(publisher.CATALOG)
+    stale["meta"]["history"]["My Store"].append({
+        "sha": "b"*40, "version": version,
+        "published_at": "2026-11-29T12:01:00Z"
+    })
+    publisher.write_json(publisher.CATALOG, stale)
+    publisher.pin_runtime(sha, "2026-11-29T12:00:00Z", version)
+    assert publisher.read_json(publisher.CATALOG)[
+        "meta"]["history"]["My Store"][-1]["sha"] == sha
 
 print("PASS catalog auto-version: source deltas, heartbeat, semver, seed, pinned SHA and retries")
