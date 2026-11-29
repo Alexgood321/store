@@ -23,6 +23,7 @@ on:
       - 'tests/store-performance.cjs'
       - 'tests/store-catalog-render.cjs'
       - 'tests/store-shield-ads.cjs'
+      - 'tests/store-external-lgbt.cjs'
       - 'tests/test_registry_sync.py'
       - 'sync_sources.json'
       - 'catalog_seed.json'
@@ -49,6 +50,7 @@ on:
       - 'tests/store-performance.cjs'
       - 'tests/store-catalog-render.cjs'
       - 'tests/store-shield-ads.cjs'
+      - 'tests/store-external-lgbt.cjs'
       - 'tests/test_registry_sync.py'
       - 'sync_sources.json'
       - 'catalog_seed.json'
@@ -90,6 +92,7 @@ jobs:
       - run: node tests/store-catalog-render.cjs
       - run: node --check tests/store-shield-ads.cjs
       - run: node tests/store-shield-ads.cjs
+      - run: node tests/store-external-lgbt.cjs
       - run: python3 -m py_compile scripts/sync_catalog.py
       - run: python3 tests/test_registry_sync.py
       - run: python3 -m json.tool sync_sources.json > /dev/null
