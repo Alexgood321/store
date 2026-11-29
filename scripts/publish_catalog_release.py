@@ -177,6 +177,11 @@ def purge_catalog() -> None:
 
 def publish_once() -> bool:
     git("fetch", "origin", "main")
+    # actions/checkout defaults to a single-commit shallow history. In that
+    # state "git log -- my_store_runtime.js" may falsely report HEAD as the
+    # runtime commit even when only live_catalog.json changed.
+    if git("rev-parse", "--is-shallow-repository").stdout.strip() == "true":
+        git("fetch", "--unshallow", "origin", "main")
     git("reset", "--hard", "origin/main")
     current_runtime = runtime_version((ROOT / RUNTIME).read_text(encoding="utf-8"))
     current_manifest = read_json(MANIFEST)["runtime"]
