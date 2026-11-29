@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.6.10"
+          "version": "3.6.11"
         },
         {
           "name": "KP Rating Pro",
@@ -396,10 +396,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "562186232df9e4c4ddb78df109a045012c93848f",
-        "version": "3.6.10",
+        "sha": "4eef3e23f2233004ac5f23c0a4c569b892df9b5c",
+        "version": "3.6.11",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-11-23T19:36:15Z"
+        "published_at": "2026-11-29T11:59:40Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -410,6 +410,16 @@
         "version": "1.1.1",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@708f014d5fe9db2d02b97a9d481a2fdefbd5060d/shield-ads/lampa-shield-ads.js",
         "published_at": "2026-11-06T13:56:45Z"
+      },
+      "LGBT Unblock": {
+        "repo": "Milording/lampa",
+        "path": "lgbt.js",
+        "ref": "main",
+        "owned": false,
+        "sha": "dbf159bb0c0a69be7b19227e283e43e6c671b7e3",
+        "version": "rev-dbf159bb",
+        "link": "https://milording.github.io/lampa/lgbt.js",
+        "published_at": "2026-10-26T18:35:08Z"
       },
       "KP Rating Pro": {
         "repo": "Alexgood321/lampa-plugins",
@@ -440,16 +450,6 @@
         "version": "0.1.23",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@8eaa7c2589064a04e503e17b9069c4ef8ccfc69d/lampa-sync-pro.js",
         "published_at": "2026-11-23T13:19:29Z"
-      },
-      "LGBT Unblock": {
-        "repo": "Milording/lampa",
-        "path": "lgbt.js",
-        "ref": "main",
-        "owned": false,
-        "sha": "dbf159bb0c0a69be7b19227e283e43e6c671b7e3",
-        "version": "rev-dbf159bb",
-        "link": "https://milording.github.io/lampa/lgbt.js",
-        "published_at": "2026-10-26T18:35:08Z"
       }
     },
     "registered": {
@@ -740,6 +740,11 @@
           "sha": "562186232df9e4c4ddb78df109a045012c93848f",
           "version": "3.6.10",
           "published_at": "2026-11-23T19:36:15Z"
+        },
+        {
+          "sha": "4eef3e23f2233004ac5f23c0a4c569b892df9b5c",
+          "version": "3.6.11",
+          "published_at": "2026-11-29T11:59:40Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -747,6 +752,13 @@
           "sha": "708f014d5fe9db2d02b97a9d481a2fdefbd5060d",
           "version": "1.1.1",
           "published_at": "2026-11-06T13:56:45Z"
+        }
+      ],
+      "LGBT Unblock": [
+        {
+          "sha": "dbf159bb0c0a69be7b19227e283e43e6c671b7e3",
+          "version": "rev-dbf159bb",
+          "published_at": "2026-10-26T18:35:08Z"
         }
       ],
       "KP Rating Pro": [
@@ -864,16 +876,9 @@
           "version": "0.1.23",
           "published_at": "2026-11-23T13:19:29Z"
         }
-      ],
-      "LGBT Unblock": [
-        {
-          "sha": "dbf159bb0c0a69be7b19227e283e43e6c671b7e3",
-          "version": "rev-dbf159bb",
-          "published_at": "2026-10-26T18:35:08Z"
-        }
       ]
     },
     "auto_update_installed": false,
-    "last_checked_at": "2026-11-23T20:23:00Z"
+    "last_checked_at": "2026-11-29T12:00:02Z"
   }
 }
