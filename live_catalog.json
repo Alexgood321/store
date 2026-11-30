@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.6.21"
+          "version": "3.6.22"
         },
         {
           "name": "KP Rating Pro",
@@ -396,10 +396,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "9830815b056392abe217529497cd2e60ddea534f",
-        "version": "3.6.21",
+        "sha": "46d588cd165f3a54b7bb8c33e1d0ed3aa445d83b",
+        "version": "3.6.22",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-11-30T20:48:11Z"
+        "published_at": "2026-11-30T20:49:52Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -492,11 +492,6 @@
     },
     "history": {
       "SURS Pro": [
-        {
-          "sha": "d63dc77d5281cc59422b9f5854118c55de8e33d1",
-          "version": "4.0.16",
-          "published_at": "2026-11-23T19:27:31Z"
-        },
         {
           "sha": "094ceca32c473b14e233605422ea43152640d117",
           "version": "4.0.17",
@@ -692,11 +687,6 @@
       ],
       "My Store": [
         {
-          "sha": "ed2139ba2d08b5e38b77fec121340bbd844e7ced",
-          "version": "3.6.11",
-          "published_at": "2026-11-29T12:00:05Z"
-        },
-        {
           "sha": "4eef3e23f2233004ac5f23c0a4c569b892df9b5c",
           "version": "3.6.11",
           "published_at": "2026-11-29T11:59:40Z"
@@ -750,6 +740,11 @@
           "sha": "9830815b056392abe217529497cd2e60ddea534f",
           "version": "3.6.21",
           "published_at": "2026-11-30T20:48:11Z"
+        },
+        {
+          "sha": "46d588cd165f3a54b7bb8c33e1d0ed3aa445d83b",
+          "version": "3.6.22",
+          "published_at": "2026-11-30T20:49:52Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -884,6 +879,6 @@
       ]
     },
     "auto_update_installed": false,
-    "last_checked_at": "2026-11-30T20:48:24Z"
+    "last_checked_at": "2026-11-30T20:49:56Z"
   }
 }
