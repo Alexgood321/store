@@ -112,3 +112,90 @@ function loadRuntimeAutoUpdate(installedVersion='1.7.2', expectedUpdate=true) {
 const runtimeRequests=loadRuntimeAutoUpdate('1.7.2',true);
 loadRuntimeAutoUpdate(catalog.meta.tracked.HDREZKA.version,false);
 console.log('PASS centralized My Store: fresh/stale/fallback bootstrap, 0 client REST calls, automatic URL replacement; runtime catalog requests='+runtimeRequests);
+
+
+// The real periodic path must recover even when a transport never calls
+// either callback. Use a controllable clock, not the real network.
+function pollScenario() {
+  const end=runtime.lastIndexOf('})();');
+  const code=runtime.slice(0,end)+
+    'window.qa={poll:periodicCatalogCheck,busy:function(){return catalogRefreshBusy;},current:function(){return LIVE_META["SURS Pro"]&&LIVE_META["SURS Pro"].version;}};'+runtime.slice(end);
+  const old={sha:'a'.repeat(40),version:'4.0.28'};
+  const latest={repo:'Alexgood321/lampa-plugins',path:'surs.js',owned:true,
+    sha:'b'.repeat(40),version:'4.0.29',link:'https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@'+'b'.repeat(40)+'/surs.js'};
+  const item={url:'https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@'+old.sha+'/surs.js',status:1};
+  const data={results:[{title:'Мои',results:[{name:'SURS Pro',link:latest.link,version:latest.version}]}],
+    meta:{tracked:{'SURS Pro':latest},history:{'SURS Pro':[old,latest]},last_checked_at:new Date().toISOString()}};
+  const requests=[],alerts=[],saves=[],timers=new Map(),storage={alexgood321_auto_own_v1:true};
+  let timerID=0,mode='hang',failStorage=false;
+  const win={appready:false,LampaShelfManager:{version:old.version}};
+  const doc={hidden:false};
+  const app={
+    Reguest:function(){this.silent=(url,ok,fail)=>{
+      requests.push({url,ok,fail});
+      if(mode==='throw')throw Error('transport failed');
+      if(mode==='hang')return;
+      if(mode==='fallback'&&url.includes('raw.githubusercontent.com'))return fail('offline');
+      const value=JSON.parse(JSON.stringify(data));
+      if(mode==='stale')value.meta.last_checked_at='2000-01-01T00:00:00Z';
+      ok(value);
+    }},
+    Storage:{get:(k,d)=>Object.hasOwn(storage,k)?storage[k]:d,
+      set:(k,v)=>{if(failStorage&&k.includes('device'))throw Error('disk full');storage[k]=v;}},
+    Plugins:{get:()=>[item],loaded:()=>[],save:()=>saves.push(item.url)},
+    Player:{opened:()=>false},Listener:{follow(){}},Noty:{show:m=>alerts.push(m)}
+  };
+  vm.runInNewContext(code,{window:win,document:doc,Lampa:app,console,
+    Date,Math,Uint8Array,setTimeout(fn,ms){timers.set(++timerID,{fn,ms});return timerID;},
+    clearTimeout(id){timers.delete(id);},setInterval(){}});
+  function expire(){
+    const entry=[...timers.entries()].find(([,t])=>t.ms===8000);
+    assert.ok(entry,'bounded timeout must be scheduled');
+    timers.delete(entry[0]);entry[1].fn();
+  }
+  return {q:win.qa,requests,alerts,saves,timers,storage,item,data,doc,expire,
+    mode(v){mode=v;},failStorage(v){failStorage=v;}};
+}
+{
+  const x=pollScenario();
+  x.q.poll();assert.equal(x.requests.length,1);assert.equal(x.q.busy(),true);
+  x.expire();assert.equal(x.requests.length,2);
+  x.expire();assert.equal(x.q.busy(),false);
+  x.requests[0].ok(x.data);assert.equal(x.q.current(),undefined,'late primary response ignored');
+  x.mode('primary');x.q.poll();
+  assert.equal(x.q.current(),'4.0.29');assert.equal(x.q.busy(),false);
+  assert.equal(x.saves.length,1,'confirmed primary permits opt-in auto-update');
+  assert.equal(x.timers.size,0,'successful requests cancel timeout');
+}
+{
+  const x=pollScenario();x.mode('fallback');
+  x.q.poll();
+  assert.equal(x.q.busy(),false);
+  assert.equal(x.q.current(),'4.0.29');
+  assert.equal(x.saves.length,0,'fallback cannot automatically replace URLs');
+  assert.match(x.alerts[0],/Резервный каталог.*SURS Pro 4\.0\.29/);
+  x.q.poll();assert.equal(x.alerts.length,1,'same SHA deduplicated');
+  x.mode('primary');x.q.poll();assert.equal(x.saves.length,1);
+}
+{
+  const x=pollScenario();x.mode('primary');x.failStorage(true);
+  x.storage.alexgood321_auto_own_v1=false;
+  x.q.poll();assert.equal(x.q.busy(),false,'diagnostic write failure must not block polling');
+  assert.match(x.alerts[0],/SURS Pro 4\.0\.29/);
+  x.failStorage(false);x.q.poll();assert.equal(x.requests.length,2);
+}
+{
+  const x=pollScenario();x.mode('throw');x.q.poll();
+  assert.equal(x.requests.length,2);assert.equal(x.q.busy(),false);
+  x.mode('primary');x.q.poll();assert.equal(x.saves.length,1);
+}
+{
+  const x=pollScenario();x.mode('stale');x.q.poll();
+  assert.equal(x.alerts.length,0);assert.equal(x.saves.length,0);
+  assert.equal(x.q.busy(),false);
+}
+{
+  const x=pollScenario();x.doc.hidden=true;x.q.poll();assert.equal(x.requests.length,0);
+  x.doc.hidden=false;x.mode('primary');x.q.poll();assert.equal(x.requests.length,1);
+}
+console.log('PASS polling recovery: silent timeout, late callbacks, fallback read-only, diagnostic failure, transport error, stale guard, foreground');
