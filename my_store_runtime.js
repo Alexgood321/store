@@ -1560,7 +1560,6 @@
     var applied = {};
     (alreadyUpdated || []).forEach(function (name) {applied[name] = true;});
     var fresh = [], restart = [], publisher = [], pending = [], changed = false;
-    var acknowledged = {};
     for (var name in LIVE_META) {
       if (!Object.prototype.hasOwnProperty.call(LIVE_META,name)) continue;
       var meta = LIVE_META[name];
