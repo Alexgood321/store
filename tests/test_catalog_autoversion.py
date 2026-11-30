@@ -53,6 +53,11 @@ new_release["meta"]["tracked"]["SURS Pro"].update(
     {"sha": "3"*40, "version": "4.0.17"}
 )
 assert publisher.without_self(sample) != publisher.without_self(new_release)
+# A fallback writer may have already changed the catalog before sync runs.
+assert publisher.catalog_material_changed(new_release, new_release, sample)
+assert publisher.catalog_material_changed(sample, new_release, sample)
+assert not publisher.catalog_material_changed(self_only, self_only, sample)
+assert not publisher.catalog_material_changed(new_release, new_release, new_release)
 
 assert publisher.next_version("3.6.10") == "3.6.11"
 assert publisher.next_version("3.6.99") == "3.6.100"
