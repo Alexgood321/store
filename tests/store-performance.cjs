@@ -12,7 +12,7 @@ new vm.Script(loader); new vm.Script(runtime);
 function cachedStartup() {
   const sha='78f217e936105a3efbd5999896ff8808f84be39d';
   const storage={alexgood321_store_boot_last_good_v1:{sha,version:'3.5.0'}};
-  const requests=[], scripts=[];
+  const requests=[], scripts=[], timers=[];
   const browser={appready:true};
   const doc={
     createElement() {return {src:'',onload:null,onerror:null,parentNode:null};},
@@ -28,9 +28,13 @@ function cachedStartup() {
     Reguest:function(){this.silent=(url,success,error)=>requests.push(url);},
     Noty:{show(){}}
   };
-  vm.runInNewContext(loader,{window:browser,document:doc,Lampa:lampa,console,setTimeout(){}});
+  vm.runInNewContext(loader,{window:browser,document:doc,Lampa:lampa,console,setTimeout(fn,ms){timers.push({fn,ms});}});
+  assert.equal(browser.AlexgoodStoreBootstrap.state.status,'checking');
+  assert.equal(scripts.length,0);
+  assert.equal(timers[0].ms,1800);
+  timers[0].fn();
   assert.equal(browser.AlexgoodStoreBootstrap.state.status,'ready');
-  assert.equal(scripts.length,1,'cached runtime started without network result');
+  assert.equal(scripts.length,1,'cached runtime started after bounded network wait');
   assert.equal(requests.length,1,'remote catalog still checks in parallel');
   assert.ok(scripts[0].includes(sha));
   assert.ok(browser.AlexgoodStoreBootstrap.state.metrics.boot_ms>=0);
@@ -70,4 +74,4 @@ assert.equal(requests.length,0,'old pin version resolves from bounded catalog hi
 assert.match(runtime,/skinObserver\.observe\(root, \{subtree:true,childList:true\}\)/);
 assert.ok(!runtime.includes('My Store v3.4.5'),'version label must not be hard-coded');
 assert.match(runtime,/CONFIG\.version \+ '";font-size:/);
-console.log('PASS performance: local-first bootstrap, shared startup JSON, catalog history, filtered DOM observer and current version');
+console.log('PASS performance: bounded network-first bootstrap, shared startup JSON, catalog history, filtered DOM observer and current version');

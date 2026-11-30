@@ -10,10 +10,13 @@ const instrumented=source.slice(0,end)+
   'LAST_LIVE_URL=CONFIG.catalog+"?_test=1";},notify:notifyNewCatalogReleases,'+
   'fresh:catalogIsFresh,available:isUpdateAvailable};\n'+source.slice(end);
 
-const current=JSON.parse(fs.readFileSync(path.join(__dirname,'../live_catalog.json'),'utf8'));
-const original=current.meta.tracked['SURS Pro'];
-const older=current.meta.history['SURS Pro'].find(x=>x.version==='4.0.14');
-assert.ok(older,'SURS 4.0.14 must exist in verified release history');
+const older={sha:'e'.repeat(40),version:'4.0.14'};
+const original={repo:'Alexgood321/lampa-plugins',path:'surs.js',ref:'main',
+  owned:true,sha:'f'.repeat(40),version:'4.0.15',
+  link:'https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@'+'f'.repeat(40)+'/surs.js'};
+const current={meta:{tracked:{'SURS Pro':original},
+  history:{'SURS Pro':[older,{sha:original.sha,version:original.version}]}},
+  results:[{title:'Мои',results:[{name:'SURS Pro',version:original.version,link:original.link}]}]};
 
 const db=new Map(), alerts=[];
 const item={url:'https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@'+older.sha+'/surs.js',status:1};
