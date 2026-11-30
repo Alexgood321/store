@@ -3,8 +3,8 @@
   "name": "My Store",
   "runtime": {
     "path": "my_store_runtime.js",
-    "version": "3.6.25",
-    "sha": "2e16989bef7d9eeeeab32e2813458aff3430e63a"
+    "version": "3.6.26",
+    "sha": "3633a6775ea8d3197091a45ff4108884893402c0"
   },
   "loader": {
     "path": "my_store_loader.js",
