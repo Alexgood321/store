@@ -5,7 +5,7 @@
   var CONFIG = {
     id: 'alexgood321_personal_store',
     component: 'alexgood321_personal_store',
-    version: '3.6.26',
+    version: '3.6.27',
     name: 'Мои плагины',
     catalog: 'https://raw.githubusercontent.com/Alexgood321/store/main/live_catalog.json',
     fallback: 'https://cdn.jsdelivr.net/gh/Alexgood321/store@main/live_catalog.json',
@@ -142,6 +142,7 @@
   var activeSnapshotStoreURL = '';
   var lastLiveLoadAt = 0;
   var LIVE_CACHE_MS = 30000;
+  var CATALOG_REQUEST_TIMEOUT_MS = 8000;
   var LIVE_OVERRIDES = {};
   var UPDATE_BACKUP_KEY = 'alexgood321_store_update_backup';
   var AUTO_KEY = 'alexgood321_store_auto_update';
@@ -187,9 +188,21 @@
       STORE_PERF.catalog_cache_hits++;
       return callback(LAST_LIVE_URL, []);
     }
+    var completed = false;
+    function finish(url, applied) {
+      if (completed) return;
+      completed = true;
+      callback(url, applied);
+    }
     function accept(data, url, i) {
       if (!data || !Array.isArray(data.results) || !data.results.length ||
           !data.meta || !data.meta.tracked) return false;
+      // Do not allow a delayed CDN response to replace a newer catalog
+      // already accepted from another request in this session.
+      var previousStamp = LIVE_DATA && LIVE_DATA.meta && Date.parse(LIVE_DATA.meta.last_checked_at);
+      var incomingStamp = Date.parse(data.meta.last_checked_at);
+      if (isFinite(previousStamp) && (!isFinite(incomingStamp) || incomingStamp < previousStamp))
+        return false;
       LIVE_DATA = data;
       LAST_LIVE_URL = url;
       lastLiveLoadAt = Date.now();
@@ -217,15 +230,22 @@
         for (var entryIndex = 0; entryIndex < items.length; entryIndex++)
           LINK_MAP[items[entryIndex].name] = items[entryIndex].link;
       }
-      deviceGet();
-      deviceSet({last_catalog_check:Date.now(),catalog_source:url,
-        last_central_sync:data.meta.last_checked_at || ''});
+      // Optional local diagnostics must never prevent catalog delivery.
+      try {
+        deviceGet();
+        deviceSet({last_catalog_check:Date.now(),catalog_source:url,
+          last_central_sync:data.meta.last_checked_at || ''});
+      } catch (error) {console.warn('[My Store] Catalog diagnostics:',error);}
       // Never silently apply a stale CDN fallback or unverified catalog.
-      var autoApplied = (i === 0 && catalogIsFresh() && !suppressAutomatic) ?
-        updateInstalledAutomatically(Boolean(quietAutoUpdate)) : [];
+      var autoApplied = [];
+      if (i === 0 && catalogIsFresh() && !suppressAutomatic) {
+        try {autoApplied = updateInstalledAutomatically(Boolean(quietAutoUpdate));}
+        catch (error) {console.warn('[My Store] Catalog automatic update:',error);}
+      }
       if (autoApplied.length) headerBatchPendingRestart=true;
-      if (skinRoot) refreshSkin();
-      callback(url, autoApplied);
+      try {if (skinRoot) refreshSkin();}
+      catch (error) {console.warn('[My Store] Catalog skin:',error);}
+      finish(url, autoApplied);
       return true;
     }
     // The bootstrap already downloaded this exact catalog. Avoid a second
@@ -234,27 +254,43 @@
     if (!force && snapshot && snapshot.data &&
         Date.now() - snapshot.received_at >= 0 &&
         Date.now() - snapshot.received_at < LIVE_CACHE_MS) {
-      if (accept(snapshot.data, snapshot.url || CONFIG.catalog + '?_bootstrap=1', 0)) {
+      var snapshotURL = snapshot.url || CONFIG.catalog + '?_bootstrap=1';
+      var snapshotSource = snapshotURL.indexOf(CONFIG.catalog + '?') === 0 ? 0 :
+        snapshotURL.indexOf(CONFIG.fallback + '?') === 0 ? 1 : -1;
+      if (snapshotSource >= 0 && accept(snapshot.data, snapshotURL, snapshotSource)) {
         STORE_PERF.catalog_cache_hits++;
         return;
       }
     }
-    if (!Lampa.Reguest) return callback(CONFIG.emergency, []);
+    if (!Lampa.Reguest) return finish(CONFIG.emergency, []);
     var URLs = [CONFIG.catalog, CONFIG.fallback];
-    var request = new Lampa.Reguest();
     function attempt(i) {
-      if (i >= URLs.length) return callback(CONFIG.emergency, []);
+      if (completed) return;
+      if (i >= URLs.length) return finish(CONFIG.emergency, []);
       if (i > 0) STORE_PERF.catalog_fallbacks++;
       var url = URLs[i] + '?_v=' + Date.now();
       var started = Date.now();
+      var settled = false, timer;
       STORE_PERF.catalog_requests++;
-      request.silent(url, function (data) {
+      function settle(data) {
+        if (settled || completed) return;
+        settled = true;
+        if (typeof clearTimeout === 'function') clearTimeout(timer);
         STORE_PERF.catalog_request_ms += Date.now() - started;
-        if (!accept(data, url, i)) attempt(i+1);
-      }, function () {
-        STORE_PERF.catalog_request_ms += Date.now() - started;
+        try {
+          if (data && accept(data, url, i)) return;
+        } catch (error) {
+          console.warn('[My Store] Catalog request:',error);
+          if (completed) return;
+        }
         attempt(i+1);
-      });
+      }
+      timer = setTimeout(function () {settle(null);}, CATALOG_REQUEST_TIMEOUT_MS);
+      try {
+        var request = new Lampa.Reguest();
+        request.silent(url, function(data) {settle(data);},
+          function() {settle(null);}, false, {timeout:CATALOG_REQUEST_TIMEOUT_MS});
+      } catch (error) {settle(null);}
     }
     attempt(0);
   }
@@ -1547,8 +1583,10 @@
   function notifyNewCatalogReleases(alreadyUpdated, appliedNoticeDelivered) {
     if (!catalogIsFresh() || !LIVE_META || !Lampa.Storage ||
         typeof Lampa.Storage.get !== 'function' ||
-        !LAST_LIVE_URL ||
-        LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') !== 0) return [];
+        !LAST_LIVE_URL) return [];
+    var primary = LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') === 0;
+    var fallback = LAST_LIVE_URL.indexOf(CONFIG.fallback + '?') === 0;
+    if (!primary && !fallback) return [];
     var seen = {}, observed = {};
     try {
       var saved = Lampa.Storage.get(UPDATE_NOTICE_SHA_KEY, {});
@@ -1610,6 +1648,10 @@
         continue;
       }
       var update = isUpdateAvailable(name) || canPinVerifiedRelease(name,meta);
+      // The CDN is a read-only hint: announce only verified forward moves.
+      // Do not notify about an arbitrary unequal SHA from a cached catalog.
+      if (fallback && update && !automaticUpgradeIsSafe(name,meta) &&
+          !isVersionNewer(running,meta.version)) update = false;
       if (!retryApplied && !update && !needsRestart && !publisherChanged) continue;
       if (retryApplied || needsRestart) restart.push(name + ' ' + meta.version);
       else if (publisherChanged) publisher.push(name + ' ' + meta.version);
@@ -1627,7 +1669,9 @@
       publisher.slice(0,4).join(', ') +
       (publisher.length > 4 ? ' и ещё ' + (publisher.length - 4) : '') +
       '. Ссылки сохранены; для применения перезапустите Lampa.');
-    var delivered = messages.length && showReleaseNotice(messages.join(' '));
+    var delivered = messages.length && showReleaseNotice(
+      (fallback ? 'Резервный каталог. ' : '') + messages.join(' ') +
+      (fallback ? ' Автоматическая установка отложена до проверки основного источника.' : ''));
     if (delivered) {
       pending.forEach(function(entry) {
         seen[entry.name] = entry.sha;
@@ -1652,7 +1696,8 @@
     catalogRefreshBusy = true;
     var force = !firstCatalogPoll;
     firstCatalogPoll = false;
-    loadLive(function(url, applied) {
+    try {
+      loadLive(function(url, applied) {
       catalogRefreshBusy = false;
       if (!url || url === CONFIG.emergency) return;
       // No client-side GitHub API requests. loadLive already performs opt-in
@@ -1664,7 +1709,11 @@
       if (skinRoot) queueSkin();
       refreshHeaderBatchBadge();
       snapshotThisDevice();
-    }, force, true);
+      }, force, true);
+    } catch (error) {
+      catalogRefreshBusy = false;
+      console.warn('[My Store] Catalog polling:',error);
+    }
   }
 
   function normalized(url) {
@@ -2909,7 +2958,8 @@
     initialized = true;
     register();
     addMenu();
-    deviceGet();
+    try {deviceGet();}
+    catch (error) {console.warn('[My Store] Device diagnostics:',error);}
     syncHeaderBatchButton();
     syncHeaderStoreShortcut();
     // Some Lampa builds create Head after appready; retry without touching
