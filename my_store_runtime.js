@@ -1535,6 +1535,7 @@
   var undeliveredAppliedNotices = {};
   function showReleaseNotice(message) {
     try {
+      if (typeof document !== 'undefined' && document.hidden || isPlayerOpened()) return false;
       if (!Lampa.Noty || typeof Lampa.Noty.show !== 'function') return false;
       return Lampa.Noty.show(message) !== false;
     } catch (error) {
