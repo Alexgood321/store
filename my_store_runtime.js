@@ -5,7 +5,7 @@
   var CONFIG = {
     id: 'alexgood321_personal_store',
     component: 'alexgood321_personal_store',
-    version: '3.6.18',
+    version: '3.6.19',
     name: 'Мои плагины',
     catalog: 'https://raw.githubusercontent.com/Alexgood321/store/main/live_catalog.json',
     fallback: 'https://cdn.jsdelivr.net/gh/Alexgood321/store@main/live_catalog.json',
@@ -298,7 +298,7 @@
     if (!matches.length) return null;
     // When several versions are installed, show the outdated one first.
     for (var i=0;i<matches.length;i++)
-      if (matches[i].status !== 0 && matches[i].status !== false &&
+      if (matches[i].status !== 0 && matches[i].status !== '0' && matches[i].status !== false &&
           meta && normalized(matches[i].url) !== normalized(meta.link)) return matches[i];
     return matches[0];
   }
@@ -350,7 +350,7 @@
     var meta = LIVE_META[name];
     if (!meta || !meta.link || !meta.sha) return false;
     var item = findInstalled(name, meta);
-    if (!item || item.status === 0 || item.status === false || item.url === meta.link) return false;
+    if (!item || item.status === 0 || item.status === '0' || item.status === false || item.url === meta.link) return false;
 
     var url = String(item.url);
     var pinned = url.match(/@([a-f0-9]{7,40})\//i);
@@ -535,16 +535,22 @@
     var available = [];
     var manualPinCandidates = [];
     var unknown = 0;
+    var pending = [];
+    function report(message) {
+      notice(message + (pending.length ? ' Ожидают перезапуска Lampa: ' + pending.slice(0,4).join(', ') + '.' : ''));
+    }
     for (var name in LIVE_META) {
       if (!Object.prototype.hasOwnProperty.call(LIVE_META,name)) continue;
       var info = LIVE_META[name];
       var current = findInstalled(name,info);
-      if (!info || !current || current.status === 0 || current.status === false) continue;
+      if (!info || !current || current.status === 0 || current.status === '0' || current.status === false) continue;
 
       // If auto-update just replaced the URL, it must still be included
       // in the report even though it is no longer considered outdated.
       if (appliedLookup[name] || isUpdateAvailable(name)) {
         available.push(name + ' ' + (info.version || ('rev-' + info.sha.slice(0,8))));
+      } else if (pluginNeedsActivation(name,info,current)) {
+        pending.push(name + ' ' + info.version);
       } else if (canPinVerifiedRelease(name, info)) {
         manualPinCandidates.push(name);
       } else {
@@ -559,22 +565,24 @@
       var remainder = available.length - visible.length;
       var suffix = remainder ? ' и ещё ' + remainder : '';
       if (applied.length) {
-        notice('Ссылки обновлены (' + applied.length + '): ' +
+        report('Ссылки обновлены (' + applied.length + '): ' +
           visible.join(', ') + suffix +
           '. Запущенные версии не изменились; перезапустите Lampa.');
       } else {
-        notice('Найдены обновления (' + available.length + '): ' +
+        report('Найдены обновления (' + available.length + '): ' +
           visible.join(', ') + suffix + '. Для установки обновите ссылку.');
       }
     } else if (manualPinCandidates.length) {
-      notice('В каталоге есть проверенные сборки, но запуск не подтверждён: ' +
+      report('В каталоге есть проверенные сборки, но запуск не подтверждён: ' +
         manualPinCandidates.slice(0,3).join(', ') +
         '. Откройте «Обновления плагинов» для ручного закрепления.');
     } else if (unknown) {
-      notice('Каталог проверен. Версии ' + unknown +
+      report('Каталог проверен. Версии ' + unknown +
         ' плагинов не удалось определить; результат неполный.');
+    } else if (pending.length) {
+      report('Ссылки обновлены.');
     } else {
-      notice('Проверено. Новых версий не найдено.');
+      report('Проверено. Новых версий не найдено.');
     }
   }
 
