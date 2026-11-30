@@ -88,13 +88,23 @@ check('verified manual GitHub revision overrides stale catalog data in session',
   assert.equal(data.meta.tracked['SURS Pro'].version,'3.8.3');
   assert.equal(data.results[0].results[0].link,newUrl);
 });
-check('broken SURS 4.0.9 blob pin is replaced by the valid same-version commit',()=>{
+check('unknown old pin is not automatically replaced; verified old pin remains upgradable',()=>{
   const currentCatalog=JSON.parse(fs.readFileSync(path.join(__dirname,'..','live_catalog.json'),'utf8'));
   t.setData(currentCatalog);
-  records[0].url='https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@'+
-    'a6b9df3c48b4678d6b3d040844dd4ee13fa2e5dc/surs.js';
+  const oldUnknown='https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@a6b9df3c48b4678d6b3d040844dd4ee13fa2e5dc/surs.js';
+  records[0].url=oldUnknown;
+  assert.equal(t.isUpdateAvailable('SURS Pro'),true);
+  assert.equal(t.replaceInstalled('SURS Pro',true),false);
+  assert.equal(records[0].url,oldUnknown);
+  const latest=currentCatalog.meta.tracked['SURS Pro'];
+  const old=currentCatalog.meta.history['SURS Pro'].filter(e=>e.sha!==latest.sha).at(-1);
+  assert.ok(old,'verified history must contain previous revision');
+  window.LampaShelfManager.version=old.version;
+  records[0].url='https://cdn.jsdelivr.net/gh/'+latest.repo+'@'+old.sha+'/'+latest.path;
   assert.equal(t.isUpdateAvailable('SURS Pro'),true);
   assert.equal(t.replaceInstalled('SURS Pro',true),true);
-  assert.equal(records[0].url,currentCatalog.meta.tracked['SURS Pro'].link);
+  assert.equal(records[0].url,latest.link);
+  assert.equal(t.rollbackUpdate(),true);
+  assert.ok(records[0].url.includes(old.sha));
 });
 console.log('My Store tests: '+passed+' passed.');
