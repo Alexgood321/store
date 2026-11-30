@@ -19,13 +19,15 @@ const current={meta:{tracked:{'SURS Pro':original},
   results:[{title:'Мои',results:[{name:'SURS Pro',version:original.version,link:original.link}]}]};
 
 const db=new Map(), alerts=[];
+let records, noticeFailure=false;
 const item={url:'https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@'+older.sha+'/surs.js',status:1};
+records=[item];
 const win={appready:false,LampaShelfManager:{version:'4.0.14'}};
 const Lampa={
- Plugins:{get:()=>[item],save(){}},
+ Plugins:{get:()=>records,save(){}},
  Storage:{get:(key,fallback)=>db.has(key)?db.get(key):fallback,
    set:(key,value)=>db.set(key,value)},
- Noty:{show:msg=>alerts.push(msg)},
+ Noty:{show:msg=>{if(noticeFailure)throw Error('renderer unavailable');return alerts.push(msg);}},
  Listener:{follow(){}}
 };
 vm.runInNewContext(instrumented,{window:win,Lampa,document:{},console,
@@ -88,6 +90,57 @@ win.LampaShelfManager.version='9.0.0';
 test.setData(data);
 assert.equal(test.notify([]).length,0);
 assert.equal(alerts.length,3);
+
+// A failed toast must not permanently acknowledge the release.
+win.LampaShelfManager.version=older.version;
+noticeFailure=true;
+assert.equal(test.notify([]).length,0);
+assert.equal(alerts.length,3);
+assert.ok(db.get('alexgood321_store_notice_sha_v2').notified['SURS Pro']!==data.meta.tracked['SURS Pro'].sha);
+noticeFailure=false;
+assert.equal(test.notify([]).length,1,'failed notice retried on next check');
+assert.equal(alerts.length,4);
+assert.equal(test.notify([]).length,0);
+
+// A disabled duplicate must not hide an enabled record.
+const releaseSHA='1'.repeat(40);
+data.meta.tracked['SURS Pro']={...original,sha:releaseSHA,version:'4.0.20',
+  link:'https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@'+releaseSHA+'/surs.js'};
+records=[{url:item.url,status:'0'},item];
+assert.equal(test.notify([]).length,1);
+assert.equal(alerts.length,5);
+records=[item];
+
+// Retry a failed notification after automatic replacement, even if the
+// runtime does not expose a running version.
+const appliedSHA='2'.repeat(40);
+data.meta.tracked['SURS Pro']={...original,sha:appliedSHA,version:'4.0.21',
+  link:'https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@'+appliedSHA+'/surs.js'};
+item.url=data.meta.tracked['SURS Pro'].link;
+win.LampaShelfManager=null;
+noticeFailure=true;
+assert.equal(test.notify(['SURS Pro'],false).length,0);
+noticeFailure=false;
+assert.equal(test.notify([]).length,1);
+assert.match(alerts.at(-1),/нужен перезапуск/);
+assert.equal(test.notify([]).length,0);
+
+// Stable publisher URLs: establish a baseline, report changed SHA only
+// after successful display, without rewriting the original URL.
+const extUrl='https://milording.github.io/lampa/lgbt.js';
+const ext={repo:'Milording/lampa',path:'lgbt.js',owned:false,sha:'3'.repeat(40),version:'rev-33333333',link:extUrl};
+records=[{url:extUrl,status:1}];
+data.meta.tracked={'LGBT Unblock':ext};
+test.setData(data);
+assert.equal(test.notify([]).length,0,'initial publisher baseline is not an update');
+data.meta.tracked['LGBT Unblock']={...ext,sha:'4'.repeat(40),version:'rev-44444444'};
+noticeFailure=true;
+assert.equal(test.notify([]).length,0);
+noticeFailure=false;
+assert.equal(test.notify([]).length,1,'stable publisher revision announced');
+assert.match(alerts.at(-1),/Новые ревизии у авторов/);
+assert.equal(records[0].url,extUrl);
+assert.equal(test.notify([]).length,0);
 
 assert.match(source,/setInterval\(periodicCatalogCheck,60\*1000\)/,
   'foreground polling is once per minute');
