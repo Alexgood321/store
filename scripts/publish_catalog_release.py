@@ -83,6 +83,24 @@ def without_self(catalog: dict) -> dict:
     }
 
 
+def catalog_at_last_release() -> dict:
+    """Compare against the catalog published with the last runtime pin.
+
+    A recovery writer may have already updated live_catalog.json directly.
+    Comparing only before/after sync would miss that material change forever.
+    Use the last manifest commit, ignoring heartbeat and self-pin fields.
+    """
+    sha = git("log", "-1", "--format=%H", "--", MANIFEST).stdout.strip()
+    if not re.fullmatch(r"[a-f0-9]{40}", sha):
+        raise ValueError("Cannot establish last published release baseline")
+    return json.loads(git("show", sha + ":" + CATALOG).stdout)
+
+
+def catalog_material_changed(before: dict, after: dict, published: dict) -> bool:
+    return (without_self(before) != without_self(after) or
+            without_self(published) != without_self(after))
+
+
 def changed_sources_since_runtime(runtime_sha: str) -> bool:
     result = git("diff", "--name-only", runtime_sha, "HEAD", "--",
                  SEED, "sync_sources.json")
@@ -206,9 +224,10 @@ def publish_once() -> bool:
         return True
 
     before = read_json(CATALOG)
+    published = catalog_at_last_release()
     python_sync()
     after = read_json(CATALOG)
-    material = (without_self(before) != without_self(after) or
+    material = (catalog_material_changed(before, after, published) or
                 changed_sources_since_runtime(latest_sha))
     if not material:
         if stage_and_commit("chore(catalog): refresh verified revisions", CATALOG):

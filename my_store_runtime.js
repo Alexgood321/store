@@ -5,7 +5,7 @@
   var CONFIG = {
     id: 'alexgood321_personal_store',
     component: 'alexgood321_personal_store',
-    version: '3.6.20',
+    version: '3.6.21',
     name: 'Мои плагины',
     catalog: 'https://raw.githubusercontent.com/Alexgood321/store/main/live_catalog.json',
     fallback: 'https://cdn.jsdelivr.net/gh/Alexgood321/store@main/live_catalog.json',
@@ -296,11 +296,16 @@
   function findInstalled(name, meta) {
     var matches = matchingInstalled(name, meta);
     if (!matches.length) return null;
-    // When several versions are installed, show the outdated one first.
-    for (var i=0;i<matches.length;i++)
-      if (matches[i].status !== 0 && matches[i].status !== '0' && matches[i].status !== false &&
-          meta && normalized(matches[i].url) !== normalized(meta.link)) return matches[i];
-    return matches[0];
+    // Preserve the existing outdated-URL preference, but an enabled
+    // entry must take precedence over a disabled duplicate.
+    var firstActive = null;
+    for (var i=0;i<matches.length;i++) {
+      var candidate = matches[i];
+      if (candidate.status === 0 || candidate.status === '0' || candidate.status === false) continue;
+      if (!firstActive) firstActive = candidate;
+      if (meta && normalized(candidate.url) !== normalized(meta.link)) return candidate;
+    }
+    return firstActive || matches[0];
   }
 
   function runningVersion(name) {
@@ -1524,52 +1529,118 @@
 
   // Publish a one-time per-SHA update notice when a source Action has
   // refreshed the central catalog. Polling is intentionally foreground-only.
-  var UPDATE_NOTICE_SHA_KEY = 'alexgood321_store_notice_sha_v1';
-  function notifyNewCatalogReleases(alreadyUpdated) {
+  // v2 retries outstanding releases once: v1 could checkpoint a failed
+  // toast before the notification renderer was ready.
+  var UPDATE_NOTICE_SHA_KEY = 'alexgood321_store_notice_sha_v2';
+  var undeliveredAppliedNotices = {};
+  function showReleaseNotice(message) {
+    try {
+      if (typeof document !== 'undefined' && document.hidden || isPlayerOpened()) return false;
+      if (!Lampa.Noty || typeof Lampa.Noty.show !== 'function') return false;
+      return Lampa.Noty.show(message) !== false;
+    } catch (error) {
+      console.warn('[My Store] Release notice not delivered:',error);
+      return false;
+    }
+  }
+
+  function notifyNewCatalogReleases(alreadyUpdated, appliedNoticeDelivered) {
     if (!catalogIsFresh() || !LIVE_META || !Lampa.Storage ||
         typeof Lampa.Storage.get !== 'function' ||
         !LAST_LIVE_URL ||
         LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') !== 0) return [];
-    var seen = {};
+    var seen = {}, observed = {};
     try {
       var saved = Lampa.Storage.get(UPDATE_NOTICE_SHA_KEY, {});
-      if (saved && typeof saved === 'object' && !Array.isArray(saved)) seen = saved;
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+        // Copy both maps: Storage implementations may return live references.
+        Object.keys(saved.notified || {}).forEach(function(n) {seen[n]=saved.notified[n];});
+        Object.keys(saved.observed || {}).forEach(function(n) {observed[n]=saved.observed[n];});
+      }
     } catch (error) { return []; }
     var applied = {};
     (alreadyUpdated || []).forEach(function (name) {applied[name] = true;});
-    var fresh = [], restart = [], changed = false;
+    var fresh = [], restart = [], publisher = [], pending = [], changed = false;
     for (var name in LIVE_META) {
       if (!Object.prototype.hasOwnProperty.call(LIVE_META,name)) continue;
       var meta = LIVE_META[name];
-      if (!meta || !/^[a-f0-9]{40}$/i.test(String(meta.sha || '')) ||
-          seen[name] === meta.sha) continue;
+      if (!meta || !/^[a-f0-9]{40}$/i.test(String(meta.sha || ''))) continue;
       var installed = findInstalled(name,meta);
       if (!installed || !installed.url || installed.status === 0 ||
-          installed.status === '0' || installed.status === false) continue;
+          installed.status === '0' || installed.status === false) {
+        delete undeliveredAppliedNotices[name];
+        continue;
+      }
       var running = runningVersion(name);
       if (isVersionNewer(meta.version, running)) continue;
+      if (applied[name] && appliedNoticeDelivered === false)
+        undeliveredAppliedNotices[name] = meta.sha;
+      if (applied[name] && appliedNoticeDelivered !== false) {
+        seen[name] = meta.sha;
+        delete undeliveredAppliedNotices[name];
+        changed = true;
+        continue;
+      }
+      var retryApplied = undeliveredAppliedNotices[name] === meta.sha;
+      if (undeliveredAppliedNotices[name] && !retryApplied) delete undeliveredAppliedNotices[name];
       var needsRestart = installed.url === meta.link && running &&
         isVersionNewer(running, meta.version);
+      if (name === 'My Store' && needsCoreReload()) needsRestart = true;
+      // Third-party GitHub Pages links deliberately retain their publisher
+      // origin. Observe verified source revisions even when the URL is stable.
+      // A first observation is a baseline, not proof of an installed version.
+      var stablePublisher = !meta.owned && name !== 'My Store' &&
+        installed.url === meta.link && !running;
+      var publisherChanged = false;
+      if (stablePublisher) {
+        var previous = observed[name];
+        if (!previous) {
+          observed[name] = {sha:meta.sha,version:meta.version};
+          changed = true;
+        } else if (previous.sha !== meta.sha &&
+            !isVersionNewer(meta.version,previous.version)) {
+          publisherChanged = true;
+        }
+      }
+      if (!retryApplied && seen[name] === meta.sha) {
+        if (publisherChanged) {
+          observed[name] = {sha:meta.sha,version:meta.version};
+          changed = true;
+        }
+        continue;
+      }
       var update = isUpdateAvailable(name) || canPinVerifiedRelease(name,meta);
-      if (!applied[name] && !update && !needsRestart) continue;
-      seen[name] = meta.sha;
-      changed = true;
-      if (applied[name]) continue; // Auto-update already displayed its own notice.
-      if (needsRestart) restart.push(name + ' ' + meta.version);
+      if (!retryApplied && !update && !needsRestart && !publisherChanged) continue;
+      if (retryApplied || needsRestart) restart.push(name + ' ' + meta.version);
+      else if (publisherChanged) publisher.push(name + ' ' + meta.version);
       else fresh.push(name + ' ' + meta.version);
-    }
-    if (changed) {
-      try {Lampa.Storage.set(UPDATE_NOTICE_SHA_KEY,seen);}
-      catch (error) {console.warn('[My Store] Update notice checkpoint:',error);}
+      pending.push({name:name,sha:meta.sha,version:meta.version,publisher:publisherChanged});
     }
     var messages = [];
     if (fresh.length) messages.push('Обновления в My Store: ' +
       fresh.slice(0,4).join(', ') +
       (fresh.length > 4 ? ' и ещё ' + (fresh.length - 4) : '') + '.');
     if (restart.length) messages.push('Ссылки актуальны, нужен перезапуск Lampa: ' +
-      restart.slice(0,3).join(', ') + '.');
-    if (messages.length) notice(messages.join(' '));
-    return fresh.concat(restart);
+      restart.slice(0,3).join(', ') +
+      (restart.length > 3 ? ' и ещё ' + (restart.length - 3) : '') + '.');
+    if (publisher.length) messages.push('Новые ревизии у авторов: ' +
+      publisher.slice(0,4).join(', ') +
+      (publisher.length > 4 ? ' и ещё ' + (publisher.length - 4) : '') +
+      '. Ссылки сохранены; для применения перезапустите Lampa.');
+    var delivered = messages.length && showReleaseNotice(messages.join(' '));
+    if (delivered) {
+      pending.forEach(function(entry) {
+        seen[entry.name] = entry.sha;
+        if (entry.publisher) observed[entry.name] = {sha:entry.sha,version:entry.version};
+        delete undeliveredAppliedNotices[entry.name];
+      });
+      changed = true;
+    }
+    if (changed) {
+      try {Lampa.Storage.set(UPDATE_NOTICE_SHA_KEY,{notified:seen,observed:observed});}
+      catch (error) {console.warn('[My Store] Update notice checkpoint:',error);}
+    }
+    return delivered ? fresh.concat(restart,publisher) : [];
   }
 
   function periodicCatalogCheck() {
@@ -1586,9 +1657,10 @@
       if (!url || url === CONFIG.emergency) return;
       // No client-side GitHub API requests. loadLive already performs opt-in
       // automatic URL replacement from the centrally generated catalog.
+      var delivered = true;
       if (applied && applied.length)
-        notice('Ссылки обновлены (' + applied.length + '). Перезапустите Lampa для применения кода.');
-      notifyNewCatalogReleases(applied);
+        delivered = showReleaseNotice('Ссылки обновлены (' + applied.length + '). Перезапустите Lampa для применения кода.');
+      notifyNewCatalogReleases(applied,delivered);
       if (skinRoot) queueSkin();
       refreshHeaderBatchBadge();
       snapshotThisDevice();
@@ -1725,17 +1797,17 @@
           putVersion(url, version);
           // Version fetching is asynchronous. Re-check opt-in updates as soon
           // as an old installed SHA has been verified, not five minutes later.
-          var updated = [];
+          var updated = [], delivered = true;
           if (catalogIsFresh() && LAST_LIVE_URL &&
               LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') === 0) {
             updated = updateInstalledAutomatically(true);
             if (updated.length) {
               headerBatchPendingRestart = true;
-              notice('Ссылки обновлены (' + updated.length +
+              delivered = showReleaseNotice('Ссылки обновлены (' + updated.length +
                 '). Перезапустите Lampa для применения кода.');
             }
           }
-          notifyNewCatalogReleases(updated);
+          notifyNewCatalogReleases(updated,delivered);
           if (skinRoot) queueSkin();
           runVersionTasks();
         }
