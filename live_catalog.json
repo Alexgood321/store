@@ -8,9 +8,9 @@
         {
           "name": "SURS Pro",
           "author": "aviamovie / Lampa Community / Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@74a2062985e75f70b81de2733e3ddeee68e38b6c/surs.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@a1f8c157893a8aa259926c1f9820acf52d869528/surs.js",
           "descr": "Настраиваемые подборки и полки главного экрана: порядок, скрытие, источники, редактор с пульта и сенсорного экрана. Исправлен сбой sid при создании главного экрана.",
-          "version": "4.0.39"
+          "version": "4.0.40"
         },
         {
           "name": "Home Categories Pro",
@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.6.35"
+          "version": "3.6.36"
         },
         {
           "name": "KP Rating Pro",
@@ -77,9 +77,9 @@
         {
           "name": "SURS Pro",
           "author": "aviamovie / Lampa Community / Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@74a2062985e75f70b81de2733e3ddeee68e38b6c/surs.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@a1f8c157893a8aa259926c1f9820acf52d869528/surs.js",
           "descr": "Настраиваемые подборки и полки главного экрана: порядок, скрытие, источники, редактор с пульта и сенсорного экрана. Исправлен сбой sid при создании главного экрана.",
-          "version": "4.0.39"
+          "version": "4.0.40"
         },
         {
           "name": "Home Categories Pro",
@@ -276,10 +276,10 @@
         "path": "surs.js",
         "ref": "main",
         "owned": true,
-        "sha": "74a2062985e75f70b81de2733e3ddeee68e38b6c",
-        "version": "4.0.39",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@74a2062985e75f70b81de2733e3ddeee68e38b6c/surs.js",
-        "published_at": "2026-12-01T01:36:19Z"
+        "sha": "a1f8c157893a8aa259926c1f9820acf52d869528",
+        "version": "4.0.40",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@a1f8c157893a8aa259926c1f9820acf52d869528/surs.js",
+        "published_at": "2026-12-01T03:52:56Z"
       },
       "Home Categories Pro": {
         "repo": "Alexgood321/lampa-plugins",
@@ -396,10 +396,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "c7b2c8f0846c0e57ea96dcbc65e4772e9654d225",
-        "version": "3.6.35",
+        "sha": "7aa1a3e6508959be64ac83cccc1ba71eb82eb394",
+        "version": "3.6.36",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-01T01:36:30Z"
+        "published_at": "2026-12-01T03:53:06Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -493,11 +493,6 @@
     "history": {
       "SURS Pro": [
         {
-          "sha": "602da32ef3b20b63933654feec4e464372812df2",
-          "version": "4.0.29",
-          "published_at": "2026-11-30T22:39:05Z"
-        },
-        {
           "sha": "8c95558493416428177982e5f33e8f06ec2d43c1",
           "version": "4.0.30",
           "published_at": "2026-11-30T22:52:24Z"
@@ -546,6 +541,11 @@
           "sha": "74a2062985e75f70b81de2733e3ddeee68e38b6c",
           "version": "4.0.39",
           "published_at": "2026-12-01T01:36:19Z"
+        },
+        {
+          "sha": "a1f8c157893a8aa259926c1f9820acf52d869528",
+          "version": "4.0.40",
+          "published_at": "2026-12-01T03:52:56Z"
         }
       ],
       "Home Categories Pro": [
@@ -687,11 +687,6 @@
       ],
       "My Store": [
         {
-          "sha": "51d2ef93c0c1c8338917495918fbaf30309d8672",
-          "version": "3.6.24",
-          "published_at": "2026-11-30T22:39:17Z"
-        },
-        {
           "sha": "2e16989bef7d9eeeeab32e2813458aff3430e63a",
           "version": "3.6.25",
           "published_at": "2026-11-30T22:52:40Z"
@@ -745,6 +740,11 @@
           "sha": "c7b2c8f0846c0e57ea96dcbc65e4772e9654d225",
           "version": "3.6.35",
           "published_at": "2026-12-01T01:36:30Z"
+        },
+        {
+          "sha": "7aa1a3e6508959be64ac83cccc1ba71eb82eb394",
+          "version": "3.6.36",
+          "published_at": "2026-12-01T03:53:06Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -879,6 +879,6 @@
       ]
     },
     "auto_update_installed": false,
-    "last_checked_at": "2026-12-01T01:36:33Z"
+    "last_checked_at": "2026-12-01T03:53:09Z"
   }
 }
