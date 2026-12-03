@@ -687,11 +687,6 @@
       ],
       "My Store": [
         {
-          "sha": "f735c04f1ce9787fb23962ead97a1985ed8ba42f",
-          "version": "3.6.32",
-          "published_at": "2026-12-01T01:08:49Z"
-        },
-        {
           "sha": "ad46820067f05604ab91ba29f96dfb1d7c47b6ad",
           "version": "3.6.33",
           "published_at": "2026-12-01T01:23:23Z"
