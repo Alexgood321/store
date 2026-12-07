@@ -101,7 +101,7 @@ function setup(options={}){
  e.installed[0].url=latest.link;
  e.q.recover();
  assert.equal(e.installed[0].url,oldURL);
- assert.equal(e.storage.get(journalKey),null);
+ assert.equal(e.storage.get(journalKey),false);
 }
 {
  const older=clone(original);
@@ -165,5 +165,27 @@ function setup(options={}){
  let result;
  e.q.check(url=>{result=url},true);
  assert.ok(result.includes('my_extensions_v1_14.json'),'conflicting equal revision must not be accepted');
+}
+{
+ // Actual Lampa Storage serializes null to the literal string "null";
+ // after a full restart it parses booleans and objects, not that sentinel.
+ const e=setup();
+ e.storage.set(journalKey,'null');
+ assert.equal(e.q.state(name).canUpdate,true,'legacy persisted null cannot block updates');
+ e.q.recover();
+ assert.equal(e.storage.get(journalKey),false,'legacy sentinel migrated to boolean');
+ assert.equal(e.q.replace(name,true),true);
+ assert.equal(e.storage.get(journalKey),false);
+ const afterRestart=setup({installed:[{url:oldURL,status:1}]});
+ afterRestart.storage.set(journalKey,'false');
+ assert.equal(afterRestart.q.state(name).canUpdate,true);
+ assert.equal(afterRestart.q.replace(name,true),true);
+}
+{
+ const e=setup();
+ e.storage.set(journalKey,{items:[{name,from:'https://example.test/old.js',to:'https://example.test/new.js'}]});
+ assert.equal(e.q.state(name).canUpdate,false,'real unresolved journal must still block');
+ e.q.recover();
+ assert.equal(e.q.state(name).canUpdate,false);
 }
 console.log('PASS update integrity: SemVer, backup, rollback, fallback, verification, duplicates, live rows, watchdogs, recovery, stale catalog, loader');

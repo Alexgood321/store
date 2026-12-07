@@ -23,6 +23,8 @@ function scenario({enabled=false,shortcutEnabled=false,playing=false,stale=false
   const catalog=JSON.parse(JSON.stringify(original));
   catalog.meta.last_checked_at=stale?'2000-01-01T00:00:00Z':
     new Date().toISOString().replace(/\.\d+Z$/,'Z');
+  // Schema 2 uses per-source verification timestamps, not only the aggregate.
+  for(const entry of Object.values(catalog.meta.verification||{}))entry.checked_at=catalog.meta.last_checked_at;
   const installed=[
     {name:'SURS Pro',url:'https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@'+'1'.repeat(40)+'/surs.js',status:1},
     {name:'HDREZKA',url:'https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@'+'2'.repeat(40)+'/rezka.js',status:1},
@@ -212,6 +214,23 @@ outdated.buttons[0].action();
 assert.equal(outdated.saveCount(),0);
 assert.deepEqual(outdated.installed.map(x=>x.url),outdated.previous);
 assert.ok(outdated.notices.some(x=>x.includes('Массовое обновление отменено')));
+
+// A completed journal persisted as "null" by Lampa must not block a batch.
+const legacyJournal=scenario({enabled:true});
+legacyJournal.local.alexgood321_update_transaction_v1='null';
+legacyJournal.browser.__batchQA.sync();
+legacyJournal.buttons[0].action();
+legacyJournal.flush();
+assert.equal(legacyJournal.saveCount(),1);
+assert.equal(legacyJournal.local.alexgood321_update_transaction_v1,false);
+// A real unresolved journal must leave candidates visible, without writing.
+const pendingJournal=scenario({enabled:true});
+pendingJournal.local.alexgood321_update_transaction_v1={items:[{name:'SURS Pro',from:'unknown-old',to:'unknown-new'}]};
+pendingJournal.browser.__batchQA.sync();
+pendingJournal.buttons[0].action();
+assert.equal(pendingJournal.saveCount(),0);
+assert.equal(pendingJournal.buttons[0].badge.value,'2');
+assert.ok(pendingJournal.notices.some(x=>x.includes('Незавершённая операция')));
 
 // An installed version newer than the catalog must not be downgraded.
 const newer=scenario({enabled:true,older:false});
