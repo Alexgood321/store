@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.7.13"
+          "version": "3.7.14"
         },
         {
           "name": "KinoPub Pro",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "1426ac76bfc86372e7ee0e2ce1ad1df3a6b7872f",
-        "version": "3.7.13",
+        "sha": "32ff00cf3a905620da4ecf1c6d8c94a24d1be510",
+        "version": "3.7.14",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T15:58:37Z"
+        "published_at": "2026-12-07T16:22:15Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -761,31 +761,6 @@
       ],
       "My Store": [
         {
-          "sha": "c579f0241ed39c15577f6bcbc7337c5b605e6d02",
-          "version": "3.6.48",
-          "published_at": "2026-12-07T12:58:07Z"
-        },
-        {
-          "sha": "54c5d99259b30c227668f742bf36d6ede34b7db6",
-          "version": "3.6.49",
-          "published_at": "2026-12-07T13:10:16Z"
-        },
-        {
-          "sha": "f6d5f0ce68deae4a99d90da76088db26fb3eb72f",
-          "version": "3.7.0",
-          "published_at": "2026-12-07T13:41:32Z"
-        },
-        {
-          "sha": "3f69ddfc972714fcd18515761a473783a5dff3bf",
-          "version": "3.7.1",
-          "published_at": "2026-12-07T13:59:43Z"
-        },
-        {
-          "sha": "45ee5dfc0a1764cd1b1bfaf3c1097ccafe23e69c",
-          "version": "3.7.2",
-          "published_at": "2026-12-07T14:05:56Z"
-        },
-        {
           "sha": "0a53f07905ea8ff600b9838d39d6b7fd7c65abb8",
           "version": "3.7.3",
           "published_at": "2026-12-07T14:07:39Z"
@@ -839,6 +814,11 @@
           "sha": "1426ac76bfc86372e7ee0e2ce1ad1df3a6b7872f",
           "version": "3.7.13",
           "published_at": "2026-12-07T15:58:37Z"
+        },
+        {
+          "sha": "32ff00cf3a905620da4ecf1c6d8c94a24d1be510",
+          "version": "3.7.14",
+          "published_at": "2026-12-07T16:22:15Z"
         }
       ],
       "Lampa Shield Ads": [
