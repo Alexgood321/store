@@ -10,6 +10,7 @@ const end=runtime.lastIndexOf('})();');
 const code=runtime.slice(0,end)+
 'window.qa={set:function(c,f){LIVE_DATA=c;LIVE_META=c.meta.tracked;LAST_LIVE_URL=(f?CONFIG.fallback:CONFIG.catalog)+"?_test=1";lastLiveLoadAt=Date.now();},'+
 'state:updateState,show:showUpdateCenter,replace:replaceInstalled,rollback:rollbackUpdate,auto:updateInstalledAutomatically,'+
+'loader:loaderUpdateTarget,updateLoader:updateLoaderLink,plan:getSafeBatchPlan,saveBatch:saveSafeBatch,'+
 'check:loadLive,active:function(){return versionActive},pending:function(){return Object.keys(versionRequests).length},'+
 'request:requestVersion,version:isVersionNewer,parse:parseSourceVersion,current:function(n){return LIVE_META[n].version;},recover:recoverLinkTransaction,status:installedStatus};'+runtime.slice(end);
 const name='HDREZKA', latest=original.meta.tracked[name];
@@ -33,7 +34,7 @@ function setup(options={}){
   vm.runInNewContext(code,{window:win,Lampa,document:doc,console,
     setTimeout(fn,ms){timers.set(++seq,{fn,ms});return seq;},clearTimeout(i){timers.delete(i);},setInterval(){return 1;}});
   win.qa.set(catalog,options.fallback);
-  return {q:win.qa,installed,storage,catalog,requests,menus,notices,timers,
+  return {q:win.qa,win,installed,storage,catalog,requests,menus,notices,timers,
     saves:()=>saves,disk:()=>disk,expire(ms){const entry=[...timers].find(x=>x[1].ms===ms);assert.ok(entry);timers.delete(entry[0]);entry[1].fn();}};
 }
 {
@@ -122,5 +123,47 @@ function setup(options={}){
  expire(9000);assert.equal(scripts.length,1);
  expire(12000);assert.equal(scripts.length,2);
  expire(12000);assert.equal(window.AlexgoodStoreBootstrap.state.status,'error');
+}
+{
+ const store=original.meta.tracked['My Store'];
+ const e=setup({installed:[{url:store.link,status:1}]});
+ e.win.AlexgoodStoreBootstrap={version:'1.1.2'};
+ e.catalog.meta.loader={path:'my_store_loader.js',sha:'e'.repeat(40),version:'1.2.0',history:[]};
+ e.q.set(e.catalog);
+ assert.equal(e.q.state('My Store').canLoaderUpdate,true,'old cached loader migrates by immutable SHA');
+ const target=e.q.loader().to;
+ assert.ok(target.includes('@'+'e'.repeat(40)+'/my_store_loader.js'));
+ assert.equal(e.q.saveBatch(e.q.plan().items),1,'loader participates in the same batch transaction');
+ assert.equal(e.installed[0].url,target);
+ assert.equal(e.q.state('My Store').canRestart,true);
+ assert.equal(e.q.state('My Store').canLoaderUpdate,false);
+ e.win.AlexgoodStoreBootstrap.version='1.2.0';
+ assert.equal(e.q.state('My Store').canRestart,false);
+}
+{
+ const store=original.meta.tracked['My Store'];
+ const e=setup({installed:[{url:store.link,status:1}]});
+ e.win.AlexgoodStoreBootstrap={version:'9.0.0'};
+ e.catalog.meta.loader={path:'my_store_loader.js',sha:'e'.repeat(40),version:'1.2.0',history:[]};
+ e.q.set(e.catalog);
+ assert.equal(e.q.loader(),null,'do not downgrade an executing newer loader');
+}
+{
+ const kin=original.meta.tracked['KinoPub Pro'];
+ const old=kin.link.replace(kin.sha,'1'.repeat(40));
+ const e=setup({installed:[{url:old,status:1}]});
+ e.storage.set('alexgood321_installed_version_cache_v1',{[old]:{version:'0.1.0',time:Date.now()}});
+ assert.equal(e.q.state('KinoPub Pro').canUpdate,false,'stable to prerelease is forbidden');
+}
+{
+ const bad=clone(original);
+ bad.meta.last_checked_at=new Date().toISOString();
+ bad.meta.catalog_revision=10;bad.meta.catalog_content_id='b'.repeat(64);
+ const e=setup({response:bad});
+ e.catalog.meta.catalog_revision=10;e.catalog.meta.catalog_content_id='a'.repeat(64);
+ e.storage.set('alexgood321_catalog_revision_floor_v1',{revision:10,id:'a'.repeat(64)});
+ let result;
+ e.q.check(url=>{result=url},true);
+ assert.ok(result.includes('my_extensions_v1_14.json'),'conflicting equal revision must not be accepted');
 }
 console.log('PASS update integrity: SemVer, backup, rollback, fallback, verification, duplicates, live rows, watchdogs, recovery, stale catalog, loader');
