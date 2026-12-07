@@ -50,9 +50,9 @@
         {
           "name": "KinoPub Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@fe15276b1d206a78e738068aa79e0ab00a68e2bf/kinopub.js",
-          "descr": "ALPHA: KinoPub в Lampa. Компактная полка сезонов, озвучка, качество, прогресс, выбор формата потока и диагностика воспроизведения.",
-          "version": "0.1.6-alpha"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@4b366cd95901e5f5e53ccf6c125550faf2dd34d1/kinopub.js",
+          "descr": "ALPHA: KinoPub в Lampa. Сезоны, качество, прогресс, штатное переключение аудиодорожек встроенного плеера, диагностика.",
+          "version": "0.1.7-alpha"
         },
         {
           "name": "KP Rating Pro",
@@ -131,9 +131,9 @@
         {
           "name": "KinoPub Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@fe15276b1d206a78e738068aa79e0ab00a68e2bf/kinopub.js",
-          "descr": "ALPHA: KinoPub в Lampa. Компактная полка сезонов, озвучка, качество, прогресс, выбор формата потока и диагностика воспроизведения.",
-          "version": "0.1.6-alpha"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@4b366cd95901e5f5e53ccf6c125550faf2dd34d1/kinopub.js",
+          "descr": "ALPHA: KinoPub в Lampa. Сезоны, качество, прогресс, штатное переключение аудиодорожек встроенного плеера, диагностика.",
+          "version": "0.1.7-alpha"
         },
         {
           "name": "Онлайн Мод",
@@ -438,12 +438,12 @@
       "KinoPub Pro": {
         "repo": "Alexgood321/lampa-plugins",
         "path": "kinopub.js",
-        "ref": "fe15276b1d206a78e738068aa79e0ab00a68e2bf",
+        "ref": "4b366cd95901e5f5e53ccf6c125550faf2dd34d1",
         "owned": true,
-        "sha": "fe15276b1d206a78e738068aa79e0ab00a68e2bf",
-        "version": "0.1.6-alpha",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@fe15276b1d206a78e738068aa79e0ab00a68e2bf/kinopub.js",
-        "published_at": "2026-12-07T14:36:11Z"
+        "sha": "4b366cd95901e5f5e53ccf6c125550faf2dd34d1",
+        "version": "0.1.7-alpha",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@4b366cd95901e5f5e53ccf6c125550faf2dd34d1/kinopub.js",
+        "published_at": "2026-12-07T16:21:08Z"
       },
       "KP Rating Pro": {
         "repo": "Alexgood321/lampa-plugins",
@@ -885,6 +885,11 @@
           "sha": "fe15276b1d206a78e738068aa79e0ab00a68e2bf",
           "version": "0.1.6-alpha",
           "published_at": "2026-12-07T14:36:11Z"
+        },
+        {
+          "sha": "4b366cd95901e5f5e53ccf6c125550faf2dd34d1",
+          "version": "0.1.7-alpha",
+          "published_at": "2026-12-07T16:21:08Z"
         }
       ],
       "KP Rating Pro": [
