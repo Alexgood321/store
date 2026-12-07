@@ -50,9 +50,9 @@
         {
           "name": "KinoPub Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@1a201cf24a7867d7900eb962163a580fbb3015fe/kinopub.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@bc94d74f5314f366dcfce4c60ab57ba29e08815e/kinopub.js",
           "descr": "ALPHA: нативный экран KinoPub, список серий, фильтры сезона, озвучки и качества, сохранение выбора, авторизация по коду устройства и опциональная кнопка после «Смотреть».",
-          "version": "0.1.3-alpha"
+          "version": "0.1.4-alpha"
         },
         {
           "name": "KP Rating Pro",
@@ -131,9 +131,9 @@
         {
           "name": "KinoPub Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@1a201cf24a7867d7900eb962163a580fbb3015fe/kinopub.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@bc94d74f5314f366dcfce4c60ab57ba29e08815e/kinopub.js",
           "descr": "ALPHA: нативный экран KinoPub, список серий, фильтры сезона, озвучки и качества, сохранение выбора, авторизация по коду устройства и опциональная кнопка после «Смотреть».",
-          "version": "0.1.3-alpha"
+          "version": "0.1.4-alpha"
         },
         {
           "name": "Онлайн Мод",
@@ -438,12 +438,12 @@
       "KinoPub Pro": {
         "repo": "Alexgood321/lampa-plugins",
         "path": "kinopub.js",
-        "ref": "1a201cf24a7867d7900eb962163a580fbb3015fe",
+        "ref": "bc94d74f5314f366dcfce4c60ab57ba29e08815e",
         "owned": true,
-        "sha": "1a201cf24a7867d7900eb962163a580fbb3015fe",
-        "version": "0.1.3-alpha",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@1a201cf24a7867d7900eb962163a580fbb3015fe/kinopub.js",
-        "published_at": "2026-12-07T13:59:19Z"
+        "sha": "bc94d74f5314f366dcfce4c60ab57ba29e08815e",
+        "version": "0.1.4-alpha",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@bc94d74f5314f366dcfce4c60ab57ba29e08815e/kinopub.js",
+        "published_at": "2026-12-07T14:05:31Z"
       },
       "KP Rating Pro": {
         "repo": "Alexgood321/lampa-plugins",
@@ -815,6 +815,11 @@
           "sha": "1a201cf24a7867d7900eb962163a580fbb3015fe",
           "version": "0.1.3-alpha",
           "published_at": "2026-12-07T13:59:19Z"
+        },
+        {
+          "sha": "bc94d74f5314f366dcfce4c60ab57ba29e08815e",
+          "version": "0.1.4-alpha",
+          "published_at": "2026-12-07T14:05:31Z"
         }
       ],
       "KP Rating Pro": [
