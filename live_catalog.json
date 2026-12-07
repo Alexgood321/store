@@ -22,16 +22,16 @@
         {
           "name": "NUM Series Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@4c88c9ee3c44b0a36fc3bcdc85d935d9a9a0e690/num_series.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@496ea1d81bd8ec4c72af38df8adc5f2d3851819e/num_series.js",
           "descr": "Навигация по сезонам и сериям в списке файлов торрента, управление просмотренными сериями и продолжением просмотра.",
-          "version": "2.0.11"
+          "version": "2.0.12"
         },
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@0251c23cfcf77d07de0f8185c8c9cf1cd015ba19/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@cb51f1d04885d7e9a8c2bd32b0f240987d317ff1/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.10"
+          "version": "1.7.12"
         },
         {
           "name": "Lampa Shield Ads",
@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.7.2"
+          "version": "3.7.3"
         },
         {
           "name": "KinoPub Pro",
@@ -111,9 +111,9 @@
         {
           "name": "NUM Series Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@4c88c9ee3c44b0a36fc3bcdc85d935d9a9a0e690/num_series.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@496ea1d81bd8ec4c72af38df8adc5f2d3851819e/num_series.js",
           "descr": "Навигация по сезонам и сериям в списке файлов торрента, управление просмотренными сериями и продолжением просмотра.",
-          "version": "2.0.11"
+          "version": "2.0.12"
         }
       ]
     },
@@ -124,9 +124,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@0251c23cfcf77d07de0f8185c8c9cf1cd015ba19/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@cb51f1d04885d7e9a8c2bd32b0f240987d317ff1/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.10"
+          "version": "1.7.12"
         },
         {
           "name": "KinoPub Pro",
@@ -310,20 +310,20 @@
         "path": "num_series.js",
         "ref": "main",
         "owned": true,
-        "sha": "4c88c9ee3c44b0a36fc3bcdc85d935d9a9a0e690",
-        "version": "2.0.11",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@4c88c9ee3c44b0a36fc3bcdc85d935d9a9a0e690/num_series.js",
-        "published_at": "2026-11-07T14:03:25Z"
+        "sha": "496ea1d81bd8ec4c72af38df8adc5f2d3851819e",
+        "version": "2.0.12",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@496ea1d81bd8ec4c72af38df8adc5f2d3851819e/num_series.js",
+        "published_at": "2026-12-07T13:45:28Z"
       },
       "HDREZKA": {
         "repo": "Alexgood321/lampa-hdrezka",
         "path": "rezka.js",
         "ref": "main",
         "owned": true,
-        "sha": "0251c23cfcf77d07de0f8185c8c9cf1cd015ba19",
-        "version": "1.7.10",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@0251c23cfcf77d07de0f8185c8c9cf1cd015ba19/rezka.js",
-        "published_at": "2026-12-07T12:56:17Z"
+        "sha": "cb51f1d04885d7e9a8c2bd32b0f240987d317ff1",
+        "version": "1.7.12",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@cb51f1d04885d7e9a8c2bd32b0f240987d317ff1/rezka.js",
+        "published_at": "2026-12-07T14:04:09Z"
       },
       "Torrent Styles": {
         "repo": "Alexgood321/store",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "45ee5dfc0a1764cd1b1bfaf3c1097ccafe23e69c",
-        "version": "3.7.2",
+        "sha": "0a53f07905ea8ff600b9838d39d6b7fd7c65abb8",
+        "version": "3.7.3",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T14:05:56Z"
+        "published_at": "2026-12-07T14:07:39Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -634,6 +634,11 @@
           "sha": "4c88c9ee3c44b0a36fc3bcdc85d935d9a9a0e690",
           "version": "2.0.11",
           "published_at": "2026-11-07T14:03:25Z"
+        },
+        {
+          "sha": "496ea1d81bd8ec4c72af38df8adc5f2d3851819e",
+          "version": "2.0.12",
+          "published_at": "2026-12-07T13:45:28Z"
         }
       ],
       "HDREZKA": [
@@ -661,6 +666,11 @@
           "sha": "0251c23cfcf77d07de0f8185c8c9cf1cd015ba19",
           "version": "1.7.10",
           "published_at": "2026-12-07T12:56:17Z"
+        },
+        {
+          "sha": "cb51f1d04885d7e9a8c2bd32b0f240987d317ff1",
+          "version": "1.7.12",
+          "published_at": "2026-12-07T14:04:09Z"
         }
       ],
       "Torrent Styles": [
@@ -784,6 +794,11 @@
           "sha": "45ee5dfc0a1764cd1b1bfaf3c1097ccafe23e69c",
           "version": "3.7.2",
           "published_at": "2026-12-07T14:05:56Z"
+        },
+        {
+          "sha": "0a53f07905ea8ff600b9838d39d6b7fd7c65abb8",
+          "version": "3.7.3",
+          "published_at": "2026-12-07T14:07:39Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -951,11 +966,11 @@
       },
       "NUM Series Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:07:37Z"
       },
       "HDREZKA": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:07:37Z"
       },
       "Torrent Styles": {
         "status": "verified",
@@ -991,7 +1006,7 @@
       },
       "My Store": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:55Z"
+        "checked_at": "2026-12-07T14:07:46Z"
       },
       "Lampa Shield Ads": {
         "status": "verified",
@@ -1018,9 +1033,7 @@
         "checked_at": "2026-12-07T13:49:53Z"
       }
     },
-    "last_checked_at": "2026-12-07T13:49:54Z",
-    "catalog_revision": 2,
-    "catalog_content_id": "048ae837e1b1303a093ec974aaa2d387fb1330b24ed7e3759499017ee4fd2348",
+    "last_checked_at": "2026-12-07T14:07:43Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "9ef8a5550f09a5ff44899bb72c752ee0611c1c77",
@@ -1031,6 +1044,8 @@
           "version": "1.2.0"
         }
       ]
-    }
+    },
+    "catalog_revision": 4,
+    "catalog_content_id": "f9dff01ee06d1443039ec3bd8614a0d3990e54cd08529d71b8e28546b67baffa"
   }
 }
