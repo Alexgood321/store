@@ -9,7 +9,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const end=runtime.lastIndexOf('})();');
 const code=runtime.slice(0,end)+
 'window.qa={set:function(c,f){LIVE_DATA=c;LIVE_META=c.meta.tracked;LAST_LIVE_URL=(f?CONFIG.fallback:CONFIG.catalog)+"?_test=1";lastLiveLoadAt=Date.now();},'+
-'state:updateState,show:showUpdateCenter,replace:replaceInstalled,rollback:rollbackUpdate,auto:updateInstalledAutomatically,'+
+'state:updateState,report:notifyGitHubCheck,show:showUpdateCenter,replace:replaceInstalled,rollback:rollbackUpdate,auto:updateInstalledAutomatically,'+
 'loader:loaderUpdateTarget,updateLoader:updateLoaderLink,plan:getSafeBatchPlan,saveBatch:saveSafeBatch,'+
 'check:loadLive,active:function(){return versionActive},pending:function(){return Object.keys(versionRequests).length},'+
 'request:requestVersion,version:isVersionNewer,parse:parseSourceVersion,current:function(n){return LIVE_META[n].version;},recover:recoverLinkTransaction,status:installedStatus};'+runtime.slice(end);
@@ -187,5 +187,57 @@ function setup(options={}){
  assert.equal(e.q.state(name).canUpdate,false,'real unresolved journal must still block');
  e.q.recover();
  assert.equal(e.q.state(name).canUpdate,false);
+}
+{
+ // Regression: the exact three plugins reported on a real Lampa 3.7.10.
+ // Their installed immutable release is known even without runtime handshake.
+ const names=['KinoPub Pro','KP Rating Pro','TorrServer Switch Pro'];
+ const e=setup({installed:names.map(n=>({url:original.meta.tracked[n].link,status:1}))});
+ for(const n of names){
+   assert.equal(e.q.state(n).releaseStatus,'current-pin');
+   assert.equal(e.q.state(n).runtimeStatus,'unconfirmed');
+   assert.equal(e.q.state(n).outdated,false);
+ }
+ e.q.report([],40);
+ assert.match(e.notices.at(-1),/Новых версий для установки не найдено/);
+ assert.equal(e.requests.length,0,'known release identity needs no source fetch');
+ assert.equal(e.saves(),0);
+}
+{
+ // Third-party publisher URLs do not expose an immutable local build.
+ // Do not mistake a missing SemVer header for a failed release check.
+ const names=['Онлайн Мод','Рейтинг КиноПоиск и IMDb','LGBT Unblock','EasyTorrent'];
+ const e=setup({installed:names.map(n=>({url:original.meta.tracked[n].link,status:1}))});
+ for(const n of names)assert.equal(e.q.state(n).releaseStatus,'publisher');
+ e.q.report([],40);
+ assert.match(e.notices.at(-1),/Новых версий для установки не найдено/);
+ assert.equal(e.saves(),0);
+}
+{
+ const e=setup({installed:[{url:latest.link,status:1}]});
+ e.win.__AlexgoodPluginRuntime={[latest.repo.toLowerCase()+'/'+latest.path.toLowerCase()]:{ready:true,version:prev.version}};
+ assert.equal(e.q.state(name).canRestart,true);
+ e.q.report([],40);
+ assert.match(e.notices.at(-1),/Ожидают перезапуска Lampa: HDREZKA/);
+}
+{
+ const unknown=latest.link.replace(latest.sha,'f'.repeat(40));
+ const e=setup({installed:[{url:unknown,status:1}]});
+ assert.equal(e.q.state(name).releaseStatus,'unresolved');
+ assert.equal(e.q.state(name).canUpdate,false);
+ e.q.report([],40);
+ assert.match(e.notices.at(-1),/HDREZKA/);
+ assert.doesNotMatch(e.notices.at(-1),/Новых версий для установки не найдено/);
+}
+{
+ const n='KinoPub Pro',m=original.meta.tracked[n];
+ const previous=original.meta.history[n].filter(x=>x.version!==m.version).at(-1);
+ assert.ok(previous);
+ const e=setup({installed:[{url:m.link.replace(m.sha,previous.sha),status:1}]});
+ assert.equal(e.q.state(n).canUpdate,true,'missing runtime handshake cannot block a known forward release');
+ e.q.report([],40);
+ assert.match(e.notices.at(-1),/Найдены обновления/);
+ assert.equal(e.q.replace(n,true),true);
+ assert.equal(e.installed[0].url,m.link);
 }
 console.log('PASS update integrity: SemVer, backup, rollback, fallback, verification, duplicates, live rows, watchdogs, recovery, stale catalog, loader');
