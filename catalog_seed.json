@@ -34,6 +34,13 @@
           "version": "1.7.2"
         },
         {
+          "name": "KinoPub Pro",
+          "author": "Alexgood321",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@f3e308050e6e04336941c8fb3e302a7b4a65298c/kinopub.js",
+          "descr": "ALPHA: тестовый источник KinoPub в карточке Lampa, авторизация по коду устройства и 2FA, выбор сезона, серии, качества и озвучки. Реальная совместимость ещё проверяется.",
+          "version": "0.1.1-alpha"
+        },
+        {
           "name": "Lampa Shield Ads",
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@main/shield-ads/lampa-shield-ads.js",
@@ -98,6 +105,13 @@
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@1d76e6c0d5890a96e7d0c9cbdc63501d814fe1ac/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
           "version": "1.7.2"
+        },
+        {
+          "name": "KinoPub Pro",
+          "author": "Alexgood321",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@f3e308050e6e04336941c8fb3e302a7b4a65298c/kinopub.js",
+          "descr": "ALPHA: тестовый источник KinoPub в карточке Lampa, авторизация по коду устройства и 2FA, выбор сезона, серии, качества и озвучки. Реальная совместимость ещё проверяется.",
+          "version": "0.1.1-alpha"
         },
         {
           "name": "Онлайн Мод",
