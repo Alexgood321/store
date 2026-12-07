@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.7.3"
+          "version": "3.7.4"
         },
         {
           "name": "KinoPub Pro",
@@ -72,8 +72,8 @@
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
           "descr": "Тестовая альфа: синхронизация серий и продолжения, автоотметка эпизодов, предзагрузка TorrServer перед VLC/IINA и восстановление очереди при конфликте device_seq. Кнопка «Продолжить», кеш TorrServer, кадры TMDB, NUM и Supabase Realtime. HDRezka SHADOW: необязательная локальная диагностика, выключена по умолчанию. Запись HDRezka в Supabase и CUB не включена.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@03f4eca1c8461b58e6fc78e1a076ac0996717470/lampa-sync-pro.js",
-          "version": "0.1.24"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@aeb8588098bfdb0005d44cd275e4eb4e4494c067/lampa-sync-pro.js",
+          "version": "0.1.28"
         }
       ]
     },
@@ -258,8 +258,8 @@
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
           "descr": "Тестовая альфа: синхронизация серий и продолжения, автоотметка эпизодов, предзагрузка TorrServer перед VLC/IINA и восстановление очереди при конфликте device_seq. Кнопка «Продолжить», кеш TorrServer, кадры TMDB, NUM и Supabase Realtime. HDRezka SHADOW: необязательная локальная диагностика, выключена по умолчанию. Запись HDRezka в Supabase и CUB не включена.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@03f4eca1c8461b58e6fc78e1a076ac0996717470/lampa-sync-pro.js",
-          "version": "0.1.24"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@aeb8588098bfdb0005d44cd275e4eb4e4494c067/lampa-sync-pro.js",
+          "version": "0.1.28"
         }
       ]
     },
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "0a53f07905ea8ff600b9838d39d6b7fd7c65abb8",
-        "version": "3.7.3",
+        "sha": "8353caf8baf1e9abe65266d167979be0602b1de0",
+        "version": "3.7.4",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T14:07:39Z"
+        "published_at": "2026-12-07T14:08:08Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -470,10 +470,10 @@
         "path": "lampa-sync-pro.js",
         "ref": "main",
         "owned": true,
-        "sha": "03f4eca1c8461b58e6fc78e1a076ac0996717470",
-        "version": "0.1.24",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@03f4eca1c8461b58e6fc78e1a076ac0996717470/lampa-sync-pro.js",
-        "published_at": "2026-12-07T12:29:27Z"
+        "sha": "aeb8588098bfdb0005d44cd275e4eb4e4494c067",
+        "version": "0.1.28",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@aeb8588098bfdb0005d44cd275e4eb4e4494c067/lampa-sync-pro.js",
+        "published_at": "2026-12-07T14:03:41Z"
       }
     },
     "registered": {
@@ -799,6 +799,11 @@
           "sha": "0a53f07905ea8ff600b9838d39d6b7fd7c65abb8",
           "version": "3.7.3",
           "published_at": "2026-12-07T14:07:39Z"
+        },
+        {
+          "sha": "8353caf8baf1e9abe65266d167979be0602b1de0",
+          "version": "3.7.4",
+          "published_at": "2026-12-07T14:08:08Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -951,6 +956,11 @@
           "sha": "03f4eca1c8461b58e6fc78e1a076ac0996717470",
           "version": "0.1.24",
           "published_at": "2026-12-07T12:29:27Z"
+        },
+        {
+          "sha": "aeb8588098bfdb0005d44cd275e4eb4e4494c067",
+          "version": "0.1.28",
+          "published_at": "2026-12-07T14:03:41Z"
         }
       ]
     },
@@ -1006,7 +1016,7 @@
       },
       "My Store": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:07:46Z"
+        "checked_at": "2026-12-07T14:08:11Z"
       },
       "Lampa Shield Ads": {
         "status": "verified",
@@ -1030,10 +1040,10 @@
       },
       "Lampa Sync Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:08:06Z"
       }
     },
-    "last_checked_at": "2026-12-07T14:07:43Z",
+    "last_checked_at": "2026-12-07T14:08:11Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "9ef8a5550f09a5ff44899bb72c752ee0611c1c77",
@@ -1045,7 +1055,7 @@
         }
       ]
     },
-    "catalog_revision": 4,
-    "catalog_content_id": "f9dff01ee06d1443039ec3bd8614a0d3990e54cd08529d71b8e28546b67baffa"
+    "catalog_revision": 6,
+    "catalog_content_id": "127a0a7103adc7ed559bc191d179935b026350c92c63ec02c949c77f8cbb5b66"
   }
 }
