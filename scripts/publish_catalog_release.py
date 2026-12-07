@@ -10,6 +10,7 @@ anything else. Scheduled heartbeat-only syncs never bump the runtime.
 from __future__ import annotations
 
 import copy
+import hashlib
 import datetime as dt
 import json
 import os
@@ -140,6 +141,25 @@ def last_runtime_commit() -> tuple[str, str]:
     return sha, timestamp.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def set_catalog_revision(catalog: dict, previous_meta: dict) -> None:
+    """Assign a content revision, independently of source heartbeat timestamps."""
+    meta = catalog["meta"]
+    material = {"results": catalog.get("results", []),
+                "tracked": meta.get("tracked", {}),
+                "registered": meta.get("registered", {}),
+                "history": meta.get("history", {}),
+                "loader": meta.get("loader", {})}
+    digest = hashlib.sha256(json.dumps(material, sort_keys=True,
+                            ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+    revision = previous_meta.get("catalog_revision", 0)
+    if type(revision) is not int or revision < 0:
+        revision = 0
+    if digest != previous_meta.get("catalog_content_id") or revision == 0:
+        revision += 1
+    meta["catalog_revision"] = revision
+    meta["catalog_content_id"] = digest
+
+
 def pin_runtime(sha: str, published_at: str, version: str) -> None:
     manifest = read_json(MANIFEST)
     if manifest["runtime"]["path"] != RUNTIME:
@@ -150,6 +170,7 @@ def pin_runtime(sha: str, published_at: str, version: str) -> None:
 
     catalog = read_json(CATALOG)
     meta = catalog["meta"]
+    previous_meta = copy.deepcopy(meta)
     previous = meta["tracked"]["My Store"]
     previous.update({
         "sha": sha, "version": version, "published_at": published_at
@@ -167,7 +188,8 @@ def pin_runtime(sha: str, published_at: str, version: str) -> None:
             # even if an interrupted prior run appended a false SHA.
             by_sha.pop(entry["sha"], None)
             by_sha[entry["sha"]] = entry
-    meta["history"]["My Store"] = list(by_sha.values())[-12:]
+    meta["history"]["My Store"] = list(by_sha.values())[-100:]
+    set_catalog_revision(catalog, previous_meta)
     write_json(CATALOG, catalog)
 
 
@@ -189,11 +211,12 @@ def push() -> bool:
 
 def purge_catalog() -> None:
     import urllib.request
-    url = "https://purge.jsdelivr.net/gh/Alexgood321/store@main/live_catalog.json"
-    try:
-        urllib.request.urlopen(url, timeout=15).close()
-    except Exception as exc:
-        print("WARNING: jsDelivr purge failed, raw GitHub remains primary:", exc)
+    for path in ("live_catalog.json", "my_store_loader.js", "my_store_release.json"):
+        url = "https://purge.jsdelivr.net/gh/Alexgood321/store@main/" + path
+        try:
+            urllib.request.urlopen(url, timeout=15).close()
+        except Exception as exc:
+            print("WARNING: jsDelivr purge failed for", path, ":", exc)
 
 
 def publish_once() -> bool:
