@@ -105,7 +105,7 @@ def catalog_material_changed(before: dict, after: dict, published: dict) -> bool
 
 def changed_sources_since_runtime(runtime_sha: str) -> bool:
     result = git("diff", "--name-only", runtime_sha, "HEAD", "--",
-                 SEED, "sync_sources.json")
+                 SEED, "sync_sources.json", LOADER)
     return bool(result.stdout.strip())
 
 
@@ -145,7 +145,7 @@ def last_runtime_commit() -> tuple[str, str]:
 def immutable_artifact(sha: str, path: str) -> None:
     """Fail closed before publishing a pointer to bytes unavailable on CDN."""
     import urllib.request
-    expected = git("show", sha + ":" + path).stdout.encode("utf-8")
+    expected = subprocess.check_output(["git", "show", sha + ":" + path], cwd=ROOT)
     urls = (f"https://raw.githubusercontent.com/Alexgood321/store/{sha}/{path}",
             f"https://cdn.jsdelivr.net/gh/Alexgood321/store@{sha}/{path}")
     for url in urls:
