@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.7.8"
+          "version": "3.7.9"
         },
         {
           "name": "KinoPub Pro",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "f0c729e7f92d31665a518f9402ea150e8299eabb",
-        "version": "3.7.8",
+        "sha": "c0ebc82499839c59579b3e5b09ea440d5bc2c1a2",
+        "version": "3.7.9",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T14:32:57Z"
+        "published_at": "2026-12-07T14:36:42Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -746,21 +746,6 @@
       ],
       "My Store": [
         {
-          "sha": "a776dea553f94d2b333e3a6920bc502fc28b5a3d",
-          "version": "3.6.45",
-          "published_at": "2026-12-07T12:29:04Z"
-        },
-        {
-          "sha": "32fdd46097d1d5fcd563344396a88b6395307806",
-          "version": "3.6.46",
-          "published_at": "2026-12-07T12:37:19Z"
-        },
-        {
-          "sha": "91c50c90004bc2971fb98b34371fee2f96b5af49",
-          "version": "3.6.47",
-          "published_at": "2026-12-07T12:45:45Z"
-        },
-        {
           "sha": "c579f0241ed39c15577f6bcbc7337c5b605e6d02",
           "version": "3.6.48",
           "published_at": "2026-12-07T12:58:07Z"
@@ -814,6 +799,11 @@
           "sha": "f0c729e7f92d31665a518f9402ea150e8299eabb",
           "version": "3.7.8",
           "published_at": "2026-12-07T14:32:57Z"
+        },
+        {
+          "sha": "c0ebc82499839c59579b3e5b09ea440d5bc2c1a2",
+          "version": "3.7.9",
+          "published_at": "2026-12-07T14:36:42Z"
         }
       ],
       "Lampa Shield Ads": [
