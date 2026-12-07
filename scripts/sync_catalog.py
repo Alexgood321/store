@@ -7,6 +7,7 @@ Only content changes cause an output change; no checked_at timestamps are writte
 from __future__ import annotations
 
 import copy
+import hashlib
 import concurrent.futures
 import datetime
 import json
@@ -60,10 +61,10 @@ def latest_path_commit(repo: str, ref: str, path: str) -> tuple[str, str]:
 
 VERSION_PATTERNS = [
     # Shield Ads uses a named version in the opening JS comment.
-    re.compile(r"(?im)^\s*\*\s*Lampa Shield Ads\s+v(\d+(?:\.\d+){1,3})\b"),
-    re.compile(r"(?im)^\s*\*?\s*(?:версия|version)\s*:\s*v?(\d+(?:\.\d+){1,3})\b"),
-    re.compile(r"(?im)^\s*(?:(?:var|const|let)\s+)?VERSION\s*=\s*['\"](\d+(?:\.\d+){1,3})['\"]"),
-    re.compile(r"(?im)\bversion\s*:\s*['\"](\d+(?:\.\d+){1,3})['\"]"),
+    re.compile(r"(?im)^\s*\*\s*Lampa Shield Ads\s+v(\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)\b"),
+    re.compile(r"(?im)^\s*\*?\s*(?:версия|version)\s*:\s*v?(\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)\b"),
+    re.compile(r"(?im)^\s*(?:(?:var|const|let)\s+)?VERSION\s*=\s*['\"](\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)['\"]"),
+    re.compile(r"(?im)\bversion\s*:\s*['\"](\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)['\"]"),
 ]
 
 
@@ -161,6 +162,25 @@ def expand_registries(config: dict, catalog: dict, previous: dict) -> tuple[dict
             names.add(name)
     return tracked, registered, verified
 
+def set_catalog_revision(catalog: dict, previous_meta: dict) -> None:
+    """Assign a content revision, independently of source heartbeat timestamps."""
+    meta = catalog["meta"]
+    material = {"results": catalog.get("results", []),
+                "tracked": meta.get("tracked", {}),
+                "registered": meta.get("registered", {}),
+                "history": meta.get("history", {}),
+                "loader": meta.get("loader", {})}
+    digest = hashlib.sha256(json.dumps(material, sort_keys=True,
+                            ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+    revision = previous_meta.get("catalog_revision", 0)
+    if type(revision) is not int or revision < 0:
+        revision = 0
+    if digest != previous_meta.get("catalog_content_id") or revision == 0:
+        revision += 1
+    meta["catalog_revision"] = revision
+    meta["catalog_content_id"] = digest
+
+
 def sync() -> int:
     started = time.monotonic()
     config = read_json("sync_sources.json")
@@ -176,6 +196,20 @@ def sync() -> int:
     tracked = {}
     old_meta = previous.get("meta", {})
     old_tracked = old_meta.get("tracked", {})
+    old_verification = old_meta.get("verification", {})
+    verification = {}
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    now_text = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def mark_verified(name: str, changed: bool = False) -> None:
+        previous_check = old_verification.get(name, {})
+        try:
+            age = (now_utc - datetime.datetime.strptime(previous_check.get("checked_at", ""),
+                    "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)).total_seconds()
+        except (ValueError, TypeError):
+            age = 1800
+        stamp = now_text if changed or previous_check.get("status") != "verified" or age < 0 or age >= 1800 else previous_check["checked_at"]
+        verification[name] = {"status": "verified", "checked_at": stamp}
     critical_ok = registry_verified
     critical_names = {name for name, item in tracking.items()
                       if item.get("owned") or name == "My Store"}
@@ -223,6 +257,7 @@ def sync() -> int:
             )
             if unchanged:
                 tracked[name] = old
+                mark_verified(name)
                 print(name + ": unchanged @ " + sha[:12])
                 continue
             raw = fetch_text("https://raw.githubusercontent.com/" + repo + "/" + sha + "/" + path)
@@ -243,8 +278,10 @@ def sync() -> int:
                              "owned": bool(item.get("owned")), "sha": sha,
                              "version": version, "link": link,
                              "published_at": published_at}
+            mark_verified(name, True)
             print(name + ": " + version + " @ " + sha[:12])
         except (ValueError, UnicodeError, OSError, urllib.error.HTTPError) as exc:
+            verification[name] = {"status": "retained", "checked_at": old_verification.get(name, {}).get("checked_at", "")}
             if name in critical_names:
                 critical_ok = False
             if old.get("sha") and old.get("link"):
@@ -265,7 +302,7 @@ def sync() -> int:
     history = {}
     old_history = old_meta.get("history", {})
     for name, entry in tracked.items():
-        versions = list(old_history.get(name, []))[-11:]
+        versions = list(old_history.get(name, []))[-99:]
         old_entry = old_tracked.get(name)
         if old_entry and old_entry.get("sha") and old_entry.get("version"):
             versions.append({"sha": old_entry["sha"], "version": old_entry["version"],
@@ -278,9 +315,10 @@ def sync() -> int:
             if re.fullmatch(r"[a-f0-9]{40}", str(version.get("sha", ""))):
                 by_sha.pop(version["sha"], None)
                 by_sha[version["sha"]] = version
-        history[name] = list(by_sha.values())[-12:]
+        history[name] = list(by_sha.values())[-100:]
     catalog["meta"] = {"tracked": tracked, "registered": registered,
-                       "history": history, "auto_update_installed": False}
+                       "history": history, "auto_update_installed": False,
+                       "verification": verification}
     # Heartbeat only after all first-party sources were verified by an
     # authenticated Action. Don't produce hundreds of meaningless commits.
     # If scheduling stops, the last_checked_at value becomes stale on clients.
@@ -304,6 +342,9 @@ def sync() -> int:
         print("WARNING: critical first-party check incomplete; keeping last verified timestamp",
               file=sys.stderr)
 
+    if old_meta.get("loader"):
+        catalog["meta"]["loader"] = old_meta["loader"]
+    set_catalog_revision(catalog, old_meta)
     output = json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
     target = ROOT / "live_catalog.json"
     if output == target.read_text(encoding="utf-8"):
