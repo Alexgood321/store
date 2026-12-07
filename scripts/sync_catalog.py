@@ -30,7 +30,7 @@ def read_json(path: str) -> dict:
 
 def fetch_text(url: str, limit: int = MAX_JS_BYTES) -> str:
     headers = {"User-Agent": "Alexgood321-Lampa-Store-Sync/1.0",
-               "Accept": "application/vnd.github+json"}
+               "Accept": "application/vnd.github+json", "Cache-Control": "no-cache"}
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if token and url.startswith("https://api.github.com/"):
         headers["Authorization"] = "Bearer " + token
@@ -76,6 +76,33 @@ def extract_version(js: str) -> str | None:
             return match.group(1)
     return None
 
+
+
+def semver_key(value: str) -> tuple | None:
+    match = re.fullmatch(r"(\d+(?:\.\d+){1,3})(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?", value or "")
+    if not match:
+        return None
+    core = [int(x) for x in match.group(1).split(".")]
+    pre = match.group(2)
+    identifiers = tuple((0, int(x)) if x.isdigit() else (1, x) for x in pre.split(".")) if pre else ()
+    return tuple(core + [0] * (4 - len(core))), int(pre is None), identifiers
+
+
+def forward_source(old: dict, sha: str, version: str, published_at: str, history: list) -> bool:
+    if not old.get("sha") or old["sha"] == sha:
+        return True
+    # Rollback of the repository is not a new release. Publish recovered
+    # code under an incremented version instead.
+    if any(entry.get("sha") == sha for entry in history):
+        return False
+    if old.get("published_at") and published_at and published_at < old["published_at"]:
+        return False
+    before, after = semver_key(old.get("version", "")), semver_key(version)
+    if before and after and after < before:
+        return False
+    if before and after and before[1] == 1 and after[1] == 0:
+        return False  # stable installs are never switched to prerelease
+    return True
 
 
 def expand_registries(config: dict, catalog: dict, previous: dict) -> tuple[dict, dict, bool]:
@@ -267,6 +294,10 @@ def sync() -> int:
             if not version and item.get("strict_version"):
                 raise ValueError("Registered plugins must declare a semantic JS version: " + name)
             version = version or ("rev-" + sha[:8])
+            if (old.get("repo") == repo and old.get("path") == path and
+                    not forward_source(old, sha, version, published_at,
+                                       old_meta.get("history", {}).get(name, []))):
+                raise ValueError("Non-forward source revision or prerelease-channel change")
             # Keep original publisher URLs for third-party plugins: origin,
             # CORS, and relative asset paths may be significant to their JS.
             # Our own plugins get immutable links to the verified Git commit.
