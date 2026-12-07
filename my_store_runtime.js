@@ -13,7 +13,6 @@
   };
 
   if (window.__alexgood321_personal_store_runtime_loaded) return;
-  window.__alexgood321_personal_store_runtime_loaded = true;
 
   var runtimeScript = '';
   try { runtimeScript = document.currentScript && document.currentScript.src || ''; }
@@ -21,6 +20,9 @@
   var runtimeSHA = (runtimeScript.match(/@([a-f0-9]{40})\//i) ||
     runtimeScript.match(/(?:raw\.githubusercontent\.com|rawcdn\.githack\.com)\/Alexgood321\/store\/([a-f0-9]{40})\//i) || [])[1] || '';
   var pendingBuild = window.__AlexgoodStoreBootCandidate || {};
+  // Reject a late script belonging to a loader attempt that has been superseded.
+  if(runtimeSHA && pendingBuild.sha && runtimeSHA.toLowerCase()!==String(pendingBuild.sha).toLowerCase()) return;
+  window.__alexgood321_personal_store_runtime_loaded = true;
   if (!runtimeSHA && /^[a-f0-9]{40}$/i.test(pendingBuild.sha || ''))
     runtimeSHA = pendingBuild.sha;
   window.__AlexgoodStoreRuntime = {
@@ -656,9 +658,9 @@
     var available = [];
     var manualPinCandidates = [];
     var unknown = 0;
-    var pending = [];
+    var pending = [], blocked=[];
     function report(message) {
-      notice(message + (pending.length ? ' Ожидают перезапуска Lampa: ' + pending.slice(0,4).join(', ') + '.' : ''));
+      notice(message + (pending.length ? ' Ожидают перезапуска Lampa: ' + pending.slice(0,4).join(', ') + '.' : '') + (blocked.length?' Найдены, но установка пока не подтверждена: '+blocked.slice(0,4).join(', ')+'.':''));
     }
     for (var name in LIVE_META) {
       if (!Object.prototype.hasOwnProperty.call(LIVE_META,name)) continue;
@@ -669,8 +671,10 @@
       // If auto-update just replaced the URL, it must still be included
       // in the report even though it is no longer considered outdated.
       var state=updateState(name);
-      if (appliedLookup[name] || state && state.outdated) {
+      if (appliedLookup[name] || state && state.outdated && state.canUpdate) {
         available.push(name + ' ' + (info.version || ('rev-' + info.sha.slice(0,8))));
+      } else if(state && state.outdated && !state.canPin) {
+        blocked.push(name+' '+info.version);
       } else if (state && state.canRestart) {
         pending.push(name + ' ' + info.version);
       } else if (state && state.canPin) {
@@ -697,6 +701,8 @@
       report('В каталоге есть проверенные сборки, но запуск не подтверждён: ' +
         manualPinCandidates.slice(0,3).join(', ') +
         '. Откройте «Обновления плагинов» для ручного закрепления.');
+    } else if (blocked.length) {
+      report('Требуется проверка установленных сборок.');
     } else if (unknown) {
       report('Каталог проверен. Версии ' + unknown +
         ' плагинов не удалось определить; результат неполный.');
@@ -831,8 +837,9 @@
     var info=LIVE_META[name],installed=info && findInstalled(name,info);
     if(!installed) return null;
     var active=installed.status!==0 && installed.status!=='0' && installed.status!==false;
-    var outdated=active && isUpdateAvailable(name);
     var saved=installedVersion(String(installed.url),info),running=runningVersion(name);
+    var ahead=isVersionNewer(info.version,saved)||isVersionNewer(info.version,running);
+    var outdated=active && !ahead && isUpdateAvailable(name);
     var canUpdate=outdated && automaticUpgradeIsSafe(name,info) && canWriteUpdates();
     var canPin=active && !canUpdate && canWriteUpdates() && canPinVerifiedRelease(name,info);
     var canRestart=active && !canUpdate && !canPin &&
@@ -840,19 +847,20 @@
     var unconfirmed=active && !outdated && !canPin && !canRestart && info.owned && !running && installed.url===info.link;
     var hint=versionDisplayState(name,saved||'',info.version||'',outdated);
     if(!active) hint.hint='Плагин отключён.';
+    else if(ahead)hint.hint='Локальная версия новее каталога. Автооткат запрещён.';
     else if(canRestart)hint.hint='Ссылка обновлена. Для применения нужен перезапуск Lampa.';
     else if(canPin)hint.hint='Можно вручную закрепить проверенный SHA.';
     else if(outdated && !canUpdate)hint.hint=saved===null?'Новая сборка найдена; проверяется установленный JS.':
       !canWriteUpdates()?'Новая сборка найдена; установка отложена: каталог или запись не подтверждены.':
       !uniqueWritableTarget(name,info)?'Новая сборка найдена; неоднозначная установка (дубликаты).':
       'Новая сборка найдена; версия или направление SHA не подтверждены.';
-    else if(unconfirmed)hint.hint='Ссылка актуальна, выполнение JS не подтверждено.';
+    else if(unconfirmed)hint.hint=name==='SURS Pro'?'Ссылка сохранена, запуск SURS не подтверждён.':'Ссылка актуальна, выполнение JS не подтверждено.';
     if(heldRelease(name,info.sha))hint.hint+=' Автоустановка отменённого SHA приостановлена.';
     var copies=matchingInstalled(name,info).length;
     if(copies>1)hint.hint+=' Установлено копий: '+copies+'.';
-    return {title:name,name:name,subtitle:hint.hint,canUpdate:canUpdate,canPin:canPin,
+    return {title:name,name:name,subtitle:hint.hint+runtimeSuffix(name,saved||''),canUpdate:canUpdate,canPin:canPin,
       canRestart:canRestart,unconfirmedSurs:unconfirmed,unsafeUpdate:outdated&&!canUpdate&&!canPin,
-      outdated:outdated,checking:saved===null,unconfirmed:unconfirmed,versionDisplay:hint};
+      outdated:outdated,checking:saved===null,unconfirmed:unconfirmed,ahead:ahead,versionDisplay:hint};
   }
   function refreshOpenUpdateRows() {
     openUpdateRows=openUpdateRows.filter(function(entry){
@@ -1192,7 +1200,7 @@
       if (!isUpdateAvailable(name)) continue;
       // All tracked installed plugins are eligible; missing/older semantic
       // versions or unverifiable GitHub revisions are deliberately skipped.
-      if (!automaticUpgradeIsSafe(name,meta) || !canWriteUpdates()) {
+      if (!automaticUpgradeIsSafe(name,meta)) {
         result.skipped.push(name);
         continue;
       }
@@ -1213,7 +1221,10 @@
     if(!canWriteUpdates() || !plan || !plan.length) return 0;
     var changed=plan.filter(function(entry){
       var meta=LIVE_META[entry.name];
-      return meta && entry.item && entry.item.url===entry.from && entry.to===meta.link &&
+      var actual=meta && findInstalled(entry.name,meta);
+      if(!actual || actual.url!==entry.from)return false;
+      entry.item=actual;
+      return meta && entry.to===meta.link &&
         isUpdateAvailable(entry.name) && automaticUpgradeIsSafe(entry.name,meta);
     });
     if(!changed.length) return 0;
@@ -1227,8 +1238,7 @@
   function refreshHeaderBatchBadge() {
     if (!headerBatchButton || !isHeaderBatchEnabled()) return;
     var count=0;
-    if (LAST_LIVE_URL && LAST_LIVE_URL.indexOf(CONFIG.catalog + '?')===0 &&
-        catalogIsKnownGood()) count=getSafeBatchPlan().items.length+
+    if (canWriteUpdates()) count=getSafeBatchPlan().items.length+
           (needsCoreReload()?1:0)+countPendingPluginActivations();
     var bubble=headerBatchButton.find('.alex-store-header-batch-count');
     if (bubble && bubble.length) {
@@ -1409,7 +1419,7 @@
         if (headerBatchButton) headerBatchButton.removeClass('alex-store-header-batch-busy');
         refreshHeaderBatchBadge();
       }
-      if (!url || url.indexOf(CONFIG.catalog + '?')!==0 || !catalogIsKnownGood()) {
+      if (!url || url.indexOf(CONFIG.catalog + '?')!==0 || !catalogIsFresh()) {
         done();
         notice('Массовое обновление отменено: нет свежего подтверждённого каталога.');
         return;
@@ -1418,7 +1428,7 @@
       // Wait briefly for those checks rather than silently skipping them.
       getSafeBatchPlan();
       waitForBatchVersions(function() {
-        if (!catalogIsKnownGood()) {
+        if (!catalogIsFresh()) {
           done();
           notice('Массовое обновление отменено: отсутствует проверенная версия каталога.');
           return;
@@ -1468,12 +1478,12 @@
   function applyOwnedAndReload() {
     loadLive(function(url) {
       if (!url || url.indexOf(CONFIG.catalog + '?') !== 0 ||
-          !catalogIsKnownGood())
+          !catalogIsFresh())
         return notice('Нет подтверждённого каталога. Обновление отменено.');
       if (!Lampa.Select || typeof Lampa.Select.show !== 'function') return;
       getSafeBatchPlan();
       waitForBatchVersions(function() {
-        if (!catalogIsKnownGood())
+        if (!catalogIsFresh())
           return notice('Каталог устарел. Обновление отменено.');
         var plan = getSafeBatchPlan();
         var candidates = plan.items.filter(function(entry) {
@@ -1711,7 +1721,8 @@
         }
         continue;
       }
-      var update = isUpdateAvailable(name) || canPinVerifiedRelease(name,meta);
+      var state=updateState(name);
+      var update=state && (state.outdated || state.canPin) && !heldRelease(name,meta.sha);
       // The CDN is a read-only hint: announce only verified forward moves.
       // Do not notify about an arbitrary unequal SHA from a cached catalog.
       if (fallback && update && !automaticUpgradeIsSafe(name,meta) &&
@@ -1867,7 +1878,7 @@
     var cache = savedVersions();
     var entry = cache[url];
     if (!entry) return null;
-    var ttl = entry.version ? (isFloatingURL(url) ? 60*1000 : 30*24*60*60*1000) : 60*1000;
+    var ttl = entry.version ? (isFloatingURL(url) ? 15*60*1000 : 30*24*60*60*1000) : 5*60*1000;
     return Date.now() - (entry.time || 0) < ttl ? entry.version : null;
   }
 
@@ -3033,6 +3044,8 @@
 
   function ready() {
     if (initialized) return;
+    var currentCandidate=window.__AlexgoodStoreBootCandidate || {};
+    if(runtimeSHA && currentCandidate.sha && runtimeSHA.toLowerCase()!==String(currentCandidate.sha).toLowerCase())return;
     initialized = true;
     recoverLinkTransaction();
     register();
