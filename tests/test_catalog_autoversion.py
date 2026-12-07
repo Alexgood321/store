@@ -91,8 +91,12 @@ with tempfile.TemporaryDirectory() as tmp:
     assert catalog["meta"]["tracked"]["My Store"]["version"] == version
     assert catalog["meta"]["history"]["My Store"][-1]["sha"] == sha
     assert catalog["results"][0]["results"][0]["version"] == version
+    revision = catalog["meta"]["catalog_revision"]
+    content_id = catalog["meta"]["catalog_content_id"]
     # Re-finalizing after a retry must not duplicate an identical SHA.
     publisher.pin_runtime(sha, "2026-11-29T12:00:00Z", version)
+    assert publisher.read_json(publisher.CATALOG)["meta"]["catalog_revision"] == revision
+    assert publisher.read_json(publisher.CATALOG)["meta"]["catalog_content_id"] == content_id
     assert len(publisher.read_json(publisher.CATALOG)
                ["meta"]["history"]["My Store"]) == 2
     # A mistaken same-version pin from a shallow checkout must be moved
