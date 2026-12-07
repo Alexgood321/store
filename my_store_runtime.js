@@ -424,6 +424,8 @@
   }
 
   function isUpdateAvailable(name) {
+    // Runtime and loader are separate artifacts; their SHA values are not interchangeable.
+    if(name==='My Store')return false;
     var meta = LIVE_META[name];
     if (!meta || !meta.link || !meta.sha) return false;
     var item = findInstalled(name, meta);
@@ -612,6 +614,8 @@
     if (!item || !item.url || !uniqueWritableTarget(name,meta)) return false;
     var current = installedVersion(item.url, meta);
     var running = runningVersion(name);
+    var targetSemver=semanticVersion(meta.version),localSemver=semanticVersion(current||running);
+    if(targetSemver && targetSemver.pre && (!localSemver || !localSemver.pre))return false;
     // Never downgrade even when @main serves older cached source to Lampa.
     if (isVersionNewer(meta.version, current) ||
         isVersionNewer(meta.version, running)) return false;
@@ -627,7 +631,7 @@
   // Explicit recovery for a recognized floating URL whose actual JS version
   // cannot be verified. The user chooses this action; auto-update never does.
   function canPinVerifiedRelease(name, meta) {
-    if (!meta || !meta.sha || !meta.link || !meta.repo || !meta.path ||
+    if (name==='My Store' || !meta || !meta.sha || !meta.link || !meta.repo || !meta.path ||
         !catalogIsKnownGood() || !uniqueWritableTarget(name,meta)) return false;
     var item = findInstalled(name, meta);
     if (!item || !item.url || item.url === meta.link ||
@@ -638,6 +642,8 @@
     var current = installedVersion(item.url, meta);
     var running = runningVersion(name);
     if (running === meta.version) return false;
+    var targetSemver=semanticVersion(meta.version),localSemver=semanticVersion(current||running);
+    if(targetSemver && targetSemver.pre && (!localSemver || !localSemver.pre))return false;
     return !isVersionNewer(meta.version, current) &&
       !isVersionNewer(meta.version, running);
   }
@@ -701,7 +707,7 @@
       // If auto-update just replaced the URL, it must still be included
       // in the report even though it is no longer considered outdated.
       var state=updateState(name);
-      if (appliedLookup[name] || state && state.outdated && state.canUpdate) {
+      if (appliedLookup[name] || state && (state.outdated && state.canUpdate || state.canLoaderUpdate)) {
         available.push(name + ' ' + (info.version || ('rev-' + info.sha.slice(0,8))));
       } else if(state && state.outdated && !state.canPin) {
         blocked.push(name+' '+info.version);
@@ -872,12 +878,15 @@
     var outdated=active && !ahead && isUpdateAvailable(name);
     var canUpdate=outdated && automaticUpgradeIsSafe(name,info) && canWriteUpdates(name);
     var canPin=active && !canUpdate && canWriteUpdates(name) && canPinVerifiedRelease(name,info);
-    var canRestart=active && !canUpdate && !canPin &&
-      (pluginNeedsActivation(name,info,installed) || name==='My Store' && needsCoreReload());
+    var loaderCandidate=name==='My Store'?loaderUpdateTarget():null;
+    var canLoaderUpdate=Boolean(active && loaderCandidate && canWriteUpdates(name));
+    var canRestart=active && !canUpdate && !canPin && !canLoaderUpdate &&
+      (pluginNeedsActivation(name,info,installed) || name==='My Store' && (needsCoreReload()||loaderNeedsRestart()));
     var unconfirmed=active && !outdated && !canPin && !canRestart && info.owned && !running && installed.url===info.link;
     var hint=versionDisplayState(name,saved||'',info.version||'',outdated);
     if(!active) hint.hint='Плагин отключён.';
     else if(ahead)hint.hint='Локальная версия новее каталога. Автооткат запрещён.';
+    else if(canLoaderUpdate)hint.hint='Доступен загрузчик '+loaderCandidate.version+'. Закрепить по SHA без очистки кэша.';
     else if(canRestart)hint.hint='Ссылка обновлена. Для применения нужен перезапуск Lampa.';
     else if(canPin)hint.hint='Можно вручную закрепить проверенный SHA.';
     else if(outdated && !canUpdate)hint.hint=saved===null?'Новая сборка найдена; проверяется установленный JS.':
@@ -889,7 +898,7 @@
     var copies=matchingInstalled(name,info).length;
     if(copies>1)hint.hint+=' Установлено копий: '+copies+'.';
     return {title:name,name:name,subtitle:hint.hint+runtimeSuffix(name,saved||''),canUpdate:canUpdate,canPin:canPin,
-      canRestart:canRestart,unconfirmedSurs:unconfirmed,unsafeUpdate:outdated&&!canUpdate&&!canPin,
+      canRestart:canRestart,canLoaderUpdate:canLoaderUpdate,unconfirmedSurs:unconfirmed,unsafeUpdate:outdated&&!canUpdate&&!canPin,
       outdated:outdated,checking:saved===null,unconfirmed:unconfirmed,ahead:ahead,versionDisplay:hint};
   }
   function refreshOpenUpdateRows() {
@@ -928,7 +937,7 @@
         if(!Object.prototype.hasOwnProperty.call(LIVE_META,name))continue;
         var state=updateState(name);
         if(!state)continue;
-        if(state.outdated||state.canPin||state.canRestart)count++;
+        if(state.outdated||state.canPin||state.canRestart||state.canLoaderUpdate)count++;
         state.onDraw=function(item,row){
           for(var i=0;i<openUpdateRows.length;i++) if(openUpdateRows[i].row===row){openUpdateRows[i].item=item;decorateUpdateVersionRow(item,row);return;}
           openUpdateRows.push({item:item,row:row});decorateUpdateVersionRow(item,row);
@@ -994,6 +1003,12 @@
             showThisDevice(true);
           } else if (row.action === 'reload') {
             confirmReload();
+          } else if(row.canLoaderUpdate) {
+            Lampa.Select.show({title:'Обновить загрузчик My Store?',items:[
+              {title:'Закрепить новую проверенную сборку',action:'confirm'},
+              {title:'Отмена',action:'cancel'}],onSelect:function(choice){
+                if(choice.action==='confirm' && !updateLoaderLink(false))notice('Не удалось обновить загрузчик.');
+              }});
           } else if (row.canUpdate) {
             var selected = row.name;
             Lampa.Select.show({
@@ -1208,6 +1223,42 @@
     } catch(e) { return true; }
   }
 
+  function loaderUpdateTarget() {
+    var meta=LIVE_META['My Store'],loader=LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.loader;
+    var boot=window.AlexgoodStoreBootstrap,version=boot && boot.version;
+    if(!meta || !loader || loader.path!=='my_store_loader.js' ||
+       !/^[a-f0-9]{40}$/.test(String(loader.sha||'')) ||
+       !semanticVersion(loader.version) || !semanticVersion(version) ||
+       isVersionNewer(loader.version,version))return null;
+    var item=findInstalled('My Store',meta);
+    if(!item || !uniqueWritableTarget('My Store',meta) ||
+       item.status===0 || item.status==='0' || item.status===false ||
+       installedGithubKey(item.url)!=='alexgood321/store/my_store_loader.js')return null;
+    var target='https://cdn.jsdelivr.net/gh/Alexgood321/store@'+loader.sha+'/my_store_loader.js';
+    if(item.url===target)return null;
+    var pin=String(item.url).match(/@([a-f0-9]{7,40})\//i);
+    // A different immutable loader can only move forward by a known version.
+    if(pin && !isVersionNewer(version,loader.version))return null;
+    return {name:'My Store',item:item,from:item.url,to:target,loader:true,sha:loader.sha,version:loader.version};
+  }
+  function updateLoaderLink(quiet) {
+    var entry=loaderUpdateTarget();
+    if(!entry || !canWriteUpdates('My Store'))return false;
+    if(!writeLinks([entry],UPDATE_BACKUP_KEY,{name:entry.name,oldUrl:entry.from,newUrl:entry.to}))return false;
+    recordUpdate(entry.name,entry.from,entry.to);
+    headerBatchPendingRestart=true;
+    if(!quiet)notice('Загрузчик My Store '+entry.version+' закреплён по SHA. Перезапустите Lampa.');
+    return true;
+  }
+  function loaderNeedsRestart() {
+    var meta=LIVE_META['My Store'],loader=LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.loader;
+    var boot=window.AlexgoodStoreBootstrap,version=boot && boot.version;
+    if(!meta||!loader||!/^[a-f0-9]{40}$/.test(String(loader.sha||''))||!semanticVersion(version)||!semanticVersion(loader.version))return false;
+    var item=findInstalled('My Store',meta);
+    return Boolean(item && item.status!==0 && item.status!=='0' && item.status!==false &&
+      item.url==='https://cdn.jsdelivr.net/gh/Alexgood321/store@'+loader.sha+'/my_store_loader.js' &&
+      isVersionNewer(version,loader.version));
+  }
   function needsCoreReload() {
     var meta=LIVE_META['My Store'];
     var core=window.__AlexgoodStoreRuntime;
@@ -1269,7 +1320,7 @@
     if (!headerBatchButton || !isHeaderBatchEnabled()) return;
     var count=0;
     if (canWriteUpdates()) count=getSafeBatchPlan().items.length+
-          (needsCoreReload()?1:0)+countPendingPluginActivations();
+          ((needsCoreReload()||loaderNeedsRestart()||loaderUpdateTarget())?1:0)+countPendingPluginActivations();
     var bubble=headerBatchButton.find('.alex-store-header-batch-count');
     if (bubble && bubble.length) {
       bubble.text(headerBatchPendingRestart ? '✓' :
@@ -1464,7 +1515,8 @@
           return;
         }
         var plan=getSafeBatchPlan();
-        var corePending=needsCoreReload();
+        var loaderPending=loaderUpdateTarget();
+        var corePending=needsCoreReload()||loaderNeedsRestart()||Boolean(loaderPending);
         var pendingRestart=headerBatchPendingRestart ||
           countPendingPluginActivations() > 0;
         if (!plan.items.length && !corePending && !pendingRestart) {
@@ -1477,6 +1529,10 @@
         if (saved<0) {
           done();
           notice('Не удалось сохранить массовое обновление. Ссылки восстановлены.');
+          return;
+        }
+        if(loaderPending && !updateLoaderLink(true)) {
+          done();notice('Загрузчик не обновлён; повторите проверку. Сохранённые ссылки других плагинов не изменены повторно.');
           return;
         }
         if (saved===0 && !corePending && !pendingRestart) {
@@ -1752,7 +1808,7 @@
         continue;
       }
       var state=updateState(name);
-      var update=state && (state.outdated || state.canPin) && !heldRelease(name,meta.sha);
+      var update=state && (state.outdated || state.canPin || state.canLoaderUpdate) && !heldRelease(name,meta.sha);
       // The CDN is a read-only hint: announce only verified forward moves.
       // Do not notify about an arbitrary unequal SHA from a cached catalog.
       if (fallback && update && !automaticUpgradeIsSafe(name,meta) &&
@@ -2092,7 +2148,7 @@
     var newer = false;
     if (available && available.version) {
       var pin = String(url).match(/@([a-f0-9]{7,40})\//i);
-      var pinnedOld = pin && available.sha && available.sha.indexOf(pin[1].toLowerCase()) !== 0;
+      var pinnedOld = match && match.name!=='My Store' && pin && available.sha && available.sha.indexOf(pin[1].toLowerCase()) !== 0;
       var executingOlder = match && isVersionNewer(runningVersion(match.name), available.version);
       var manualPin = match && canPinVerifiedRelease(match.name, available);
       newer = Boolean(pinnedOld || isVersionNewer(found, available.version) ||
@@ -2117,7 +2173,7 @@
       .replace(/^http:\/\//,'https://').replace(/[?#].*$/,'');
     var jsdelivr=text.match(/^https:\/\/cdn\.jsdelivr\.net\/gh\/([a-z0-9_.-]+\/[a-z0-9_.-]+)(?:@[^/]+)?\/(.+\.js)$/);
     if (jsdelivr) return jsdelivr[1]+'/'+jsdelivr[2];
-    var raw=text.match(/^https:\/\/raw\.githubusercontent\.com\/([a-z0-9_.-]+\/[a-z0-9_.-]+)\/[^/]+\/(.+\.js)$/);
+    var raw=text.match(/^https:\/\/(?:raw\.githubusercontent\.com|rawcdn\.githack\.com)\/([a-z0-9_.-]+\/[a-z0-9_.-]+)\/[^/]+\/(.+\.js)$/);
     if (raw) return raw[1]+'/'+raw[2];
     return '';
   }
@@ -2514,7 +2570,7 @@
         if (Object.prototype.hasOwnProperty.call(LINK_MAP, name)) {
           setStatus(cards[j], installedStatus(LINK_MAP[name]));
           var state=updateState(name);
-          var available=state && (state.outdated || state.canRestart || state.canPin);
+          var available=state && (state.outdated || state.canRestart || state.canPin || state.canLoaderUpdate);
           cards[j].classList.toggle('alex-update-available', available);
           var note = cards[j].querySelector('.alex-update-label');
           if (available && !note) {
