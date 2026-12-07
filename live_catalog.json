@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.7.0"
+          "version": "3.7.1"
         },
         {
           "name": "KinoPub Pro",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "f6d5f0ce68deae4a99d90da76088db26fb3eb72f",
-        "version": "3.7.0",
+        "sha": "3f69ddfc972714fcd18515761a473783a5dff3bf",
+        "version": "3.7.1",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T13:41:32Z"
+        "published_at": "2026-12-07T13:59:43Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -726,11 +726,6 @@
       ],
       "My Store": [
         {
-          "sha": "29d8fca07449e77850413e721c880dd53020480b",
-          "version": "3.6.39",
-          "published_at": "2026-12-02T07:52:36Z"
-        },
-        {
           "sha": "822f5d3454ddfea9f651999d5a934114e0297eee",
           "version": "3.6.40",
           "published_at": "2026-12-02T08:29:20Z"
@@ -784,6 +779,11 @@
           "sha": "f6d5f0ce68deae4a99d90da76088db26fb3eb72f",
           "version": "3.7.0",
           "published_at": "2026-12-07T13:41:32Z"
+        },
+        {
+          "sha": "3f69ddfc972714fcd18515761a473783a5dff3bf",
+          "version": "3.7.1",
+          "published_at": "2026-12-07T13:59:43Z"
         }
       ],
       "Lampa Shield Ads": [
