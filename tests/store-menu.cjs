@@ -132,7 +132,7 @@ assert.ok(actions.every(x => x.className.includes('selector') &&
 
 actions[0].listeners['hover:enter']();
 assert.equal(modals.length, 0, 'quick check must not open update popup');
-assert.equal(notices[0], 'Проверено. Новых версий не найдено.');
+assert.equal(notices[0], 'Проверено. Новых версий для установки не найдено.');
 assert.equal(requests.filter(x => x.includes('api.github.com')).length, 0);
 assert.ok(requests.some(x => x.includes('live_catalog.json')));
 
