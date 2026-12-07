@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.7.11"
+          "version": "3.7.12"
         },
         {
           "name": "KinoPub Pro",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "6d436e52b2bac0d92fcac935bbc1030283ff4f81",
-        "version": "3.7.11",
+        "sha": "e8a2966bf4c0b0ccc385963929c705fe10870ca9",
+        "version": "3.7.12",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T15:42:16Z"
+        "published_at": "2026-12-07T15:45:03Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -824,6 +824,11 @@
           "sha": "6d436e52b2bac0d92fcac935bbc1030283ff4f81",
           "version": "3.7.11",
           "published_at": "2026-12-07T15:42:16Z"
+        },
+        {
+          "sha": "e8a2966bf4c0b0ccc385963929c705fe10870ca9",
+          "version": "3.7.12",
+          "published_at": "2026-12-07T15:45:03Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -1046,7 +1051,7 @@
       },
       "My Store": {
         "status": "verified",
-        "checked_at": "2026-12-07T15:42:21Z"
+        "checked_at": "2026-12-07T15:49:14Z"
       },
       "Lampa Shield Ads": {
         "status": "verified",
@@ -1073,7 +1078,7 @@
         "checked_at": "2026-12-07T15:35:32Z"
       }
     },
-    "last_checked_at": "2026-12-07T15:42:20Z",
+    "last_checked_at": "2026-12-07T15:49:14Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "9ef8a5550f09a5ff44899bb72c752ee0611c1c77",
@@ -1085,7 +1090,7 @@
         }
       ]
     },
-    "catalog_revision": 15,
-    "catalog_content_id": "887722de6609c5082a4d9d7c0052f85c9f4491a605bb5ec8b1ff333bd8271a98"
+    "catalog_revision": 16,
+    "catalog_content_id": "260adc8ff24df4415f67407a6c8e6384180f60e525262e1b830d1de7cb2153f6"
   }
 }
