@@ -147,6 +147,16 @@
   var CATALOG_REQUEST_TIMEOUT_MS = 8000;
   var LIVE_OVERRIDES = {};
   var catalogRequestSerial=0, acceptedRequestSerial=0;
+  var CATALOG_FLOOR_KEY='alexgood321_catalog_revision_floor_v1';
+  function validRevision(value){return typeof value==='number' && isFinite(value) && value>=1 && Math.floor(value)===value && value<=9007199254740991;}
+  function catalogRevisionFloor(){
+    try {var saved=Lampa.Storage && Lampa.Storage.get(CATALOG_FLOOR_KEY,0);return validRevision(saved)?saved:0;}
+    catch(e){return 0;}
+  }
+  function rememberCatalogRevision(value){
+    if(!validRevision(value)||value<=catalogRevisionFloor())return;
+    try{if(Lampa.Storage)Lampa.Storage.set(CATALOG_FLOOR_KEY,value);}catch(e){}
+  }
   var UPDATE_BACKUP_KEY = 'alexgood321_store_update_backup';
   var AUTO_KEY = 'alexgood321_store_auto_update';
   // Device-local opt-in; the button is never enabled automatically.
@@ -209,20 +219,25 @@
       // Content revision is independent of the verification heartbeat.
       var previousRevision = LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.catalog_revision;
       var incomingRevision = data.meta.catalog_revision;
-      if (Number.isSafeInteger(previousRevision) &&
-          (!Number.isSafeInteger(incomingRevision) || incomingRevision < previousRevision))
+      var revisionFloor=Math.max(validRevision(previousRevision)?previousRevision:0,catalogRevisionFloor());
+      if (revisionFloor && (!validRevision(incomingRevision) || incomingRevision<revisionFloor))
         return false;
-      if (LIVE_DATA && LIVE_DATA.meta && incomingRevision === previousRevision &&
-          incomingStamp === previousStamp) {
+      if (LIVE_DATA && LIVE_DATA.meta) {
         var oldEntries = LIVE_META || {}, nextEntries = data.meta.tracked;
         for (var n in oldEntries) {
           if (!Object.prototype.hasOwnProperty.call(oldEntries,n) || !nextEntries[n]) continue;
           var oldEntry = oldEntries[n], nextEntry = nextEntries[n];
-          if (isVersionNewer(nextEntry.version,oldEntry.version)) return false;
+          if(oldEntry.repo!==nextEntry.repo || oldEntry.path!==nextEntry.path)continue;
+          if(isVersionNewer(nextEntry.version,oldEntry.version) ||
+              oldEntry.published_at && nextEntry.published_at && nextEntry.published_at<oldEntry.published_at)return false;
+          if(incomingRevision===previousRevision && incomingStamp===previousStamp &&
+              oldEntry.sha!==nextEntry.sha && oldEntry.version===nextEntry.version &&
+              (!oldEntry.published_at || !nextEntry.published_at || nextEntry.published_at<=oldEntry.published_at))return false;
         }
       }
       if(requestSerial<acceptedRequestSerial && incomingStamp<=previousStamp) return false;
       acceptedRequestSerial=requestSerial;
+      if(i===0)rememberCatalogRevision(incomingRevision);
       LIVE_DATA = data;
       LAST_LIVE_URL = url;
       lastLiveLoadAt = Date.now();
@@ -258,7 +273,7 @@
       } catch (error) {console.warn('[My Store] Catalog diagnostics:',error);}
       // Never silently apply a stale CDN fallback or unverified catalog.
       var autoApplied = [];
-      if (i === 0 && catalogIsFresh() && !suppressAutomatic) {
+      if (i === 0 && catalogHasFreshEntries() && !suppressAutomatic) {
         try {autoApplied = updateInstalledAutomatically(Boolean(quietAutoUpdate));}
         catch (error) {console.warn('[My Store] Catalog automatic update:',error);}
       }
@@ -446,9 +461,22 @@
     try {return Boolean(Lampa.Storage && Lampa.Storage.get(UPDATE_TRANSACTION_KEY,null));}
     catch(e){return true;}
   }
-  function canWriteUpdates() {
+  function releaseIsFresh(name) {
+    var verification=LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.verification;
+    if(!verification)return catalogIsFresh();
+    var check=verification[name];
+    if(!check || check.status!=='verified')return false;
+    var stamp=Date.parse(check.checked_at||'');
+    return isFinite(stamp)&&Date.now()>=stamp&&Date.now()-stamp<=12*60*60*1000;
+  }
+  function catalogHasFreshEntries(){
+    if(!LIVE_DATA || !LIVE_DATA.meta)return false;
+    if(!LIVE_DATA.meta.verification)return catalogIsFresh();
+    return Object.keys(LIVE_META).some(releaseIsFresh);
+  }
+  function canWriteUpdates(name) {
     return Boolean(Lampa.Storage && LAST_LIVE_URL &&
-      LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') === 0 && catalogIsFresh() &&
+      LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') === 0 && (name?releaseIsFresh(name):catalogHasFreshEntries()) &&
       !updateWriteBusy && !recoveryPending());
   }
   function heldRelease(name, sha) {
@@ -522,7 +550,7 @@
   }
   function replaceInstalled(name, quiet) {
     var meta=LIVE_META[name], item=meta && findInstalled(name,meta);
-    if (!canWriteUpdates() || !item || item.url===meta.link ||
+    if (!canWriteUpdates(name) || !item || item.url===meta.link ||
         !isUpdateAvailable(name) || !automaticUpgradeIsSafe(name,meta)) return false;
     var old=item.url;
     if (!writeLinks([{name:name,item:item,from:old,to:meta.link}],UPDATE_BACKUP_KEY,
@@ -614,7 +642,7 @@
 
   function pinVerifiedRelease(name) {
     var meta=LIVE_META[name];
-    if(!canWriteUpdates() || !canPinVerifiedRelease(name,meta)) return false;
+    if(!canWriteUpdates(name) || !canPinVerifiedRelease(name,meta)) return false;
     var item=findInstalled(name,meta), old=item.url;
     if(!writeLinks([{name:name,item:item,from:old,to:meta.link}],UPDATE_BACKUP_KEY,
         {name:name,oldUrl:old,newUrl:meta.link})) return false;
@@ -840,8 +868,8 @@
     var saved=installedVersion(String(installed.url),info),running=runningVersion(name);
     var ahead=isVersionNewer(info.version,saved)||isVersionNewer(info.version,running);
     var outdated=active && !ahead && isUpdateAvailable(name);
-    var canUpdate=outdated && automaticUpgradeIsSafe(name,info) && canWriteUpdates();
-    var canPin=active && !canUpdate && canWriteUpdates() && canPinVerifiedRelease(name,info);
+    var canUpdate=outdated && automaticUpgradeIsSafe(name,info) && canWriteUpdates(name);
+    var canPin=active && !canUpdate && canWriteUpdates(name) && canPinVerifiedRelease(name,info);
     var canRestart=active && !canUpdate && !canPin &&
       (pluginNeedsActivation(name,info,installed) || name==='My Store' && needsCoreReload());
     var unconfirmed=active && !outdated && !canPin && !canRestart && info.owned && !running && installed.url===info.link;
@@ -851,7 +879,7 @@
     else if(canRestart)hint.hint='Ссылка обновлена. Для применения нужен перезапуск Lampa.';
     else if(canPin)hint.hint='Можно вручную закрепить проверенный SHA.';
     else if(outdated && !canUpdate)hint.hint=saved===null?'Новая сборка найдена; проверяется установленный JS.':
-      !canWriteUpdates()?'Новая сборка найдена; установка отложена: каталог или запись не подтверждены.':
+      !canWriteUpdates(name)?'Новая сборка найдена; установка отложена: каталог или запись не подтверждены.':
       !uniqueWritableTarget(name,info)?'Новая сборка найдена; неоднозначная установка (дубликаты).':
       'Новая сборка найдена; версия или направление SHA не подтверждены.';
     else if(unconfirmed)hint.hint=name==='SURS Pro'?'Ссылка сохранена, запуск SURS не подтверждён.':'Ссылка актуальна, выполнение JS не подтверждено.';
@@ -881,7 +909,7 @@
           notice('Не удалось получить каталог обновлений.');
         } else if (resolvedUrl.indexOf(CONFIG.catalog + '?') !== 0) {
           notice('Основной каталог недоступен. Резервная копия может быть устаревшей.');
-        } else if (!catalogIsFresh()) {
+        } else if (!catalogHasFreshEntries()) {
           notice('Каталог обновлений устарел: центральная синхронизация не подтверждена.');
         } else {
           notifyGitHubCheck(autoApplied,0);
@@ -1200,7 +1228,7 @@
       if (!isUpdateAvailable(name)) continue;
       // All tracked installed plugins are eligible; missing/older semantic
       // versions or unverifiable GitHub revisions are deliberately skipped.
-      if (!automaticUpgradeIsSafe(name,meta)) {
+      if (!automaticUpgradeIsSafe(name,meta) || LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.verification && !releaseIsFresh(name)) {
         result.skipped.push(name);
         continue;
       }
@@ -1224,7 +1252,7 @@
       var actual=meta && findInstalled(entry.name,meta);
       if(!actual || actual.url!==entry.from)return false;
       entry.item=actual;
-      return meta && entry.to===meta.link &&
+      return meta && canWriteUpdates(entry.name) && entry.to===meta.link &&
         isUpdateAvailable(entry.name) && automaticUpgradeIsSafe(entry.name,meta);
     });
     if(!changed.length) return 0;
@@ -1419,7 +1447,7 @@
         if (headerBatchButton) headerBatchButton.removeClass('alex-store-header-batch-busy');
         refreshHeaderBatchBadge();
       }
-      if (!url || url.indexOf(CONFIG.catalog + '?')!==0 || !catalogIsFresh()) {
+      if (!url || url.indexOf(CONFIG.catalog + '?')!==0 || !catalogHasFreshEntries()) {
         done();
         notice('Массовое обновление отменено: нет свежего подтверждённого каталога.');
         return;
@@ -1428,7 +1456,7 @@
       // Wait briefly for those checks rather than silently skipping them.
       getSafeBatchPlan();
       waitForBatchVersions(function() {
-        if (!catalogIsFresh()) {
+        if (!catalogHasFreshEntries()) {
           done();
           notice('Массовое обновление отменено: отсутствует проверенная версия каталога.');
           return;
@@ -1478,12 +1506,12 @@
   function applyOwnedAndReload() {
     loadLive(function(url) {
       if (!url || url.indexOf(CONFIG.catalog + '?') !== 0 ||
-          !catalogIsFresh())
+          !catalogHasFreshEntries())
         return notice('Нет подтверждённого каталога. Обновление отменено.');
       if (!Lampa.Select || typeof Lampa.Select.show !== 'function') return;
       getSafeBatchPlan();
       waitForBatchVersions(function() {
-        if (!catalogIsFresh())
+        if (!catalogHasFreshEntries())
           return notice('Каталог устарел. Обновление отменено.');
         var plan = getSafeBatchPlan();
         var candidates = plan.items.filter(function(entry) {
@@ -1655,7 +1683,7 @@
   }
 
   function notifyNewCatalogReleases(alreadyUpdated, appliedNoticeDelivered) {
-    if (!catalogIsFresh() || !LIVE_META || !Lampa.Storage ||
+    if (!catalogHasFreshEntries() || !LIVE_META || !Lampa.Storage ||
         typeof Lampa.Storage.get !== 'function' ||
         !LAST_LIVE_URL) return [];
     var primary = LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') === 0;
@@ -1676,7 +1704,7 @@
     for (var name in LIVE_META) {
       if (!Object.prototype.hasOwnProperty.call(LIVE_META,name)) continue;
       var meta = LIVE_META[name];
-      if (!meta || !/^[a-f0-9]{40}$/i.test(String(meta.sha || ''))) continue;
+      if (!meta || !releaseIsFresh(name) || !/^[a-f0-9]{40}$/i.test(String(meta.sha || ''))) continue;
       var installed = findInstalled(name,meta);
       if (!installed || !installed.url || installed.status === 0 ||
           installed.status === '0' || installed.status === false) {
@@ -1925,7 +1953,7 @@
           // Version fetching is asynchronous. Re-check opt-in updates as soon
           // as an old installed SHA has been verified, not five minutes later.
           var updated = [], delivered = true;
-          if (catalogIsFresh() && LAST_LIVE_URL &&
+          if (catalogHasFreshEntries() && LAST_LIVE_URL &&
               LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') === 0) {
             updated = updateInstalledAutomatically(true);
             if (updated.length) {
