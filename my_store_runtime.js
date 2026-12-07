@@ -1187,7 +1187,7 @@
     // Share the verified forward-only plan with toolbar and auto-update.
     var plan = getSafeBatchPlan();
     var owned = plan.items.filter(function(entry) {
-      return LIVE_META[entry.name] && LIVE_META[entry.name].owned;
+      return entry.loader || LIVE_META[entry.name] && LIVE_META[entry.name].owned;
     });
     return saveSafeBatch(owned);
   }
@@ -1235,10 +1235,15 @@
        item.status===0 || item.status==='0' || item.status===false ||
        installedGithubKey(item.url)!=='alexgood321/store/my_store_loader.js')return null;
     var target='https://cdn.jsdelivr.net/gh/Alexgood321/store@'+loader.sha+'/my_store_loader.js';
-    if(item.url===target)return null;
+    if(item.url===target || matchingInstalled('My Store',meta).some(function(other){return other!==item && other.url===target;}))return null;
     var pin=String(item.url).match(/@([a-f0-9]{7,40})\//i);
     // A different immutable loader can only move forward by a known version.
-    if(pin && !isVersionNewer(version,loader.version))return null;
+    if(pin) {
+      var history=loader.history||[],old=history.filter(function(e){return e && e.sha && e.sha.indexOf(pin[1].toLowerCase())===0;});
+      var executed=boot && boot.state && boot.state.loader_sha;
+      var known=old.length===1?old[0].version:executed && executed.indexOf(pin[1].toLowerCase())===0?version:'';
+      if(!isVersionNewer(known,loader.version))return null;
+    }
     return {name:'My Store',item:item,from:item.url,to:target,loader:true,sha:loader.sha,version:loader.version};
   }
   function updateLoaderLink(quiet) {
@@ -1287,6 +1292,8 @@
       }
       result.items.push({name:name,item:installed,from:installed.url,to:meta.link});
     }
+    var loaderEntry=loaderUpdateTarget();
+    if(loaderEntry && canWriteUpdates('My Store'))result.items.push(loaderEntry);
     return result;
   }
 
@@ -1301,6 +1308,12 @@
   function saveSafeBatch(plan) {
     if(!canWriteUpdates() || !plan || !plan.length) return 0;
     var changed=plan.filter(function(entry){
+      if(entry.loader) {
+        var currentLoader=loaderUpdateTarget();
+        if(!currentLoader || !canWriteUpdates('My Store') || currentLoader.from!==entry.from || currentLoader.to!==entry.to)return false;
+        entry.item=currentLoader.item;
+        return true;
+      }
       var meta=LIVE_META[entry.name];
       var actual=meta && findInstalled(entry.name,meta);
       if(!actual || actual.url!==entry.from)return false;
@@ -1319,8 +1332,11 @@
   function refreshHeaderBatchBadge() {
     if (!headerBatchButton || !isHeaderBatchEnabled()) return;
     var count=0;
-    if (canWriteUpdates()) count=getSafeBatchPlan().items.length+
-          ((needsCoreReload()||loaderNeedsRestart()||loaderUpdateTarget())?1:0)+countPendingPluginActivations();
+    if (canWriteUpdates()) {
+      var plan=getSafeBatchPlan();
+      count=plan.items.length+(!plan.items.some(function(e){return e.loader;}) &&
+        (needsCoreReload()||loaderNeedsRestart())?1:0)+countPendingPluginActivations();
+    }
     var bubble=headerBatchButton.find('.alex-store-header-batch-count');
     if (bubble && bubble.length) {
       bubble.text(headerBatchPendingRestart ? '✓' :
@@ -1515,8 +1531,7 @@
           return;
         }
         var plan=getSafeBatchPlan();
-        var loaderPending=loaderUpdateTarget();
-        var corePending=needsCoreReload()||loaderNeedsRestart()||Boolean(loaderPending);
+        var corePending=needsCoreReload()||loaderNeedsRestart();
         var pendingRestart=headerBatchPendingRestart ||
           countPendingPluginActivations() > 0;
         if (!plan.items.length && !corePending && !pendingRestart) {
@@ -1529,10 +1544,6 @@
         if (saved<0) {
           done();
           notice('Не удалось сохранить массовое обновление. Ссылки восстановлены.');
-          return;
-        }
-        if(loaderPending && !updateLoaderLink(true)) {
-          done();notice('Загрузчик не обновлён; повторите проверку. Сохранённые ссылки других плагинов не изменены повторно.');
           return;
         }
         if (saved===0 && !corePending && !pendingRestart) {
@@ -1573,7 +1584,7 @@
           return notice('Каталог устарел. Обновление отменено.');
         var plan = getSafeBatchPlan();
         var candidates = plan.items.filter(function(entry) {
-          return LIVE_META[entry.name] && LIVE_META[entry.name].owned;
+          return entry.loader || LIVE_META[entry.name] && LIVE_META[entry.name].owned;
         });
         var skipped = plan.skipped.filter(function(name) {
           return LIVE_META[name] && LIVE_META[name].owned;
