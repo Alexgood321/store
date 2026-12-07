@@ -29,9 +29,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@c8230c5f0a13e6736f20f9c1fe51c00a664c3038/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@504bf9684a5a30a1fffd73a606889a8aaa085cb3/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.15"
+          "version": "1.7.16"
         },
         {
           "name": "Lampa Shield Ads",
@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.7.12"
+          "version": "3.7.13"
         },
         {
           "name": "KinoPub Pro",
@@ -124,9 +124,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@c8230c5f0a13e6736f20f9c1fe51c00a664c3038/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@504bf9684a5a30a1fffd73a606889a8aaa085cb3/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.15"
+          "version": "1.7.16"
         },
         {
           "name": "KinoPub Pro",
@@ -320,10 +320,10 @@
         "path": "rezka.js",
         "ref": "main",
         "owned": true,
-        "sha": "c8230c5f0a13e6736f20f9c1fe51c00a664c3038",
-        "version": "1.7.15",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@c8230c5f0a13e6736f20f9c1fe51c00a664c3038/rezka.js",
-        "published_at": "2026-12-07T15:40:54Z"
+        "sha": "504bf9684a5a30a1fffd73a606889a8aaa085cb3",
+        "version": "1.7.16",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@504bf9684a5a30a1fffd73a606889a8aaa085cb3/rezka.js",
+        "published_at": "2026-12-07T15:57:06Z"
       },
       "Torrent Styles": {
         "repo": "Alexgood321/store",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "e8a2966bf4c0b0ccc385963929c705fe10870ca9",
-        "version": "3.7.12",
+        "sha": "1426ac76bfc86372e7ee0e2ce1ad1df3a6b7872f",
+        "version": "3.7.13",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T15:45:03Z"
+        "published_at": "2026-12-07T15:58:37Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -691,6 +691,11 @@
           "sha": "c8230c5f0a13e6736f20f9c1fe51c00a664c3038",
           "version": "1.7.15",
           "published_at": "2026-12-07T15:40:54Z"
+        },
+        {
+          "sha": "504bf9684a5a30a1fffd73a606889a8aaa085cb3",
+          "version": "1.7.16",
+          "published_at": "2026-12-07T15:57:06Z"
         }
       ],
       "Torrent Styles": [
@@ -829,6 +834,11 @@
           "sha": "e8a2966bf4c0b0ccc385963929c705fe10870ca9",
           "version": "3.7.12",
           "published_at": "2026-12-07T15:45:03Z"
+        },
+        {
+          "sha": "1426ac76bfc86372e7ee0e2ce1ad1df3a6b7872f",
+          "version": "3.7.13",
+          "published_at": "2026-12-07T15:58:37Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -1015,7 +1025,7 @@
       },
       "HDREZKA": {
         "status": "verified",
-        "checked_at": "2026-12-07T15:42:13Z"
+        "checked_at": "2026-12-07T15:58:35Z"
       },
       "Torrent Styles": {
         "status": "verified",
@@ -1051,7 +1061,7 @@
       },
       "My Store": {
         "status": "verified",
-        "checked_at": "2026-12-07T15:49:14Z"
+        "checked_at": "2026-12-07T15:58:42Z"
       },
       "Lampa Shield Ads": {
         "status": "verified",
@@ -1078,7 +1088,7 @@
         "checked_at": "2026-12-07T15:35:32Z"
       }
     },
-    "last_checked_at": "2026-12-07T15:49:14Z",
+    "last_checked_at": "2026-12-07T15:58:40Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "9ef8a5550f09a5ff44899bb72c752ee0611c1c77",
@@ -1090,7 +1100,7 @@
         }
       ]
     },
-    "catalog_revision": 16,
-    "catalog_content_id": "260adc8ff24df4415f67407a6c8e6384180f60e525262e1b830d1de7cb2153f6"
+    "catalog_revision": 18,
+    "catalog_content_id": "2764d3243708500b3534dc5b8bf7b8073a7272d4dd178f9623fc97ffd600de89"
   }
 }
