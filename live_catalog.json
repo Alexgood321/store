@@ -34,13 +34,6 @@
           "version": "1.7.8"
         },
         {
-          "name": "KinoPub Pro",
-          "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@f3e308050e6e04336941c8fb3e302a7b4a65298c/kinopub.js",
-          "descr": "ALPHA: тестовый источник KinoPub в карточке Lampa, авторизация по коду устройства и 2FA, выбор сезона, серии, качества и озвучки. Реальная совместимость ещё проверяется.",
-          "version": "0.1.1-alpha"
-        },
-        {
           "name": "Lampa Shield Ads",
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@708f014d5fe9db2d02b97a9d481a2fdefbd5060d/shield-ads/lampa-shield-ads.js",
@@ -74,6 +67,13 @@
           "descr": "Тестовая альфа: синхронизация серий и продолжения, автоотметка эпизодов, предзагрузка TorrServer перед VLC/IINA и восстановление очереди при конфликте device_seq. Кнопка «Продолжить», кеш TorrServer, кадры TMDB, NUM и Supabase Realtime. HDRezka, CUB и Trakt не затрагиваются.",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@8eaa7c2589064a04e503e17b9069c4ef8ccfc69d/lampa-sync-pro.js",
           "version": "0.1.23"
+        },
+        {
+          "name": "KinoPub Pro",
+          "author": "Alexgood321",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@f3e308050e6e04336941c8fb3e302a7b4a65298c/kinopub.js",
+          "descr": "ALPHA: тестовый источник KinoPub в карточке Lampa, авторизация по коду устройства и 2FA, выбор сезона, серии, качества и озвучки. Реальная совместимость ещё проверяется.",
+          "version": "0.1.1-alpha"
         }
       ]
     },
@@ -464,6 +464,16 @@
         "version": "0.1.23",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@8eaa7c2589064a04e503e17b9069c4ef8ccfc69d/lampa-sync-pro.js",
         "published_at": "2026-11-23T13:19:29Z"
+      },
+      "KinoPub Pro": {
+        "repo": "Alexgood321/lampa-plugins",
+        "path": "kinopub.js",
+        "ref": "f3e308050e6e04336941c8fb3e302a7b4a65298c",
+        "owned": true,
+        "sha": "f3e308050e6e04336941c8fb3e302a7b4a65298c",
+        "version": "0.1.1-alpha",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@f3e308050e6e04336941c8fb3e302a7b4a65298c/kinopub.js",
+        "published_at": "2026-12-07T12:23:42Z"
       }
     },
     "registered": {
@@ -894,6 +904,13 @@
           "sha": "8eaa7c2589064a04e503e17b9069c4ef8ccfc69d",
           "version": "0.1.23",
           "published_at": "2026-11-23T13:19:29Z"
+        }
+      ],
+      "KinoPub Pro": [
+        {
+          "sha": "f3e308050e6e04336941c8fb3e302a7b4a65298c",
+          "version": "0.1.1-alpha",
+          "published_at": "2026-12-07T12:23:42Z"
         }
       ]
     },

@@ -90,6 +90,12 @@
       "path": "lgbt.js",
       "ref": "main",
       "owned": false
+    },
+    "KinoPub Pro": {
+      "repo": "Alexgood321/lampa-plugins",
+      "path": "kinopub.js",
+      "ref": "f3e308050e6e04336941c8fb3e302a7b4a65298c",
+      "owned": true
     }
   },
   "policy": {
