@@ -29,9 +29,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@4a735638fb1971cf287326816eaff8e14777d4b9/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@aa33fd585477cf1d189f4a1b72cd85dfe887aab4/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.8"
+          "version": "1.7.9"
         },
         {
           "name": "Lampa Shield Ads",
@@ -45,7 +45,14 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.6.46"
+          "version": "3.6.47"
+        },
+        {
+          "name": "KinoPub Pro",
+          "author": "Alexgood321",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@f3e308050e6e04336941c8fb3e302a7b4a65298c/kinopub.js",
+          "descr": "ALPHA: тестовый источник KinoPub в карточке Lampa, авторизация по коду устройства и 2FA, выбор сезона, серии, качества и озвучки. Реальная совместимость ещё проверяется.",
+          "version": "0.1.1-alpha"
         },
         {
           "name": "KP Rating Pro",
@@ -64,16 +71,9 @@
         {
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
-          "descr": "Тестовая альфа: синхронизация серий и продолжения, автоотметка эпизодов, предзагрузка TorrServer перед VLC/IINA и восстановление очереди при конфликте device_seq. Кнопка «Продолжить», кеш TorrServer, кадры TMDB, NUM и Supabase Realtime. HDRezka, CUB и Trakt не затрагиваются.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@8eaa7c2589064a04e503e17b9069c4ef8ccfc69d/lampa-sync-pro.js",
-          "version": "0.1.23"
-        },
-        {
-          "name": "KinoPub Pro",
-          "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@f3e308050e6e04336941c8fb3e302a7b4a65298c/kinopub.js",
-          "descr": "ALPHA: тестовый источник KinoPub в карточке Lampa, авторизация по коду устройства и 2FA, выбор сезона, серии, качества и озвучки. Реальная совместимость ещё проверяется.",
-          "version": "0.1.1-alpha"
+          "descr": "Тестовая альфа: синхронизация серий и продолжения, автоотметка эпизодов, предзагрузка TorrServer перед VLC/IINA и восстановление очереди при конфликте device_seq. Кнопка «Продолжить», кеш TorrServer, кадры TMDB, NUM и Supabase Realtime. HDRezka SHADOW: необязательная локальная диагностика, выключена по умолчанию. Запись HDRezka в Supabase и CUB не включена.",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@03f4eca1c8461b58e6fc78e1a076ac0996717470/lampa-sync-pro.js",
+          "version": "0.1.24"
         }
       ]
     },
@@ -124,9 +124,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@4a735638fb1971cf287326816eaff8e14777d4b9/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@aa33fd585477cf1d189f4a1b72cd85dfe887aab4/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.8"
+          "version": "1.7.9"
         },
         {
           "name": "KinoPub Pro",
@@ -257,9 +257,9 @@
         {
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
-          "descr": "Тестовая альфа: синхронизация серий и продолжения, автоотметка эпизодов, предзагрузка TorrServer перед VLC/IINA и восстановление очереди при конфликте device_seq. Кнопка «Продолжить», кеш TorrServer, кадры TMDB, NUM и Supabase Realtime. HDRezka, CUB и Trakt не затрагиваются.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@8eaa7c2589064a04e503e17b9069c4ef8ccfc69d/lampa-sync-pro.js",
-          "version": "0.1.23"
+          "descr": "Тестовая альфа: синхронизация серий и продолжения, автоотметка эпизодов, предзагрузка TorrServer перед VLC/IINA и восстановление очереди при конфликте device_seq. Кнопка «Продолжить», кеш TorrServer, кадры TMDB, NUM и Supabase Realtime. HDRezka SHADOW: необязательная локальная диагностика, выключена по умолчанию. Запись HDRezka в Supabase и CUB не включена.",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@03f4eca1c8461b58e6fc78e1a076ac0996717470/lampa-sync-pro.js",
+          "version": "0.1.24"
         }
       ]
     },
@@ -320,10 +320,10 @@
         "path": "rezka.js",
         "ref": "main",
         "owned": true,
-        "sha": "4a735638fb1971cf287326816eaff8e14777d4b9",
-        "version": "1.7.8",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@4a735638fb1971cf287326816eaff8e14777d4b9/rezka.js",
-        "published_at": "2026-11-07T09:44:06Z"
+        "sha": "aa33fd585477cf1d189f4a1b72cd85dfe887aab4",
+        "version": "1.7.9",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@aa33fd585477cf1d189f4a1b72cd85dfe887aab4/rezka.js",
+        "published_at": "2026-12-07T12:43:57Z"
       },
       "Torrent Styles": {
         "repo": "Alexgood321/store",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "32fdd46097d1d5fcd563344396a88b6395307806",
-        "version": "3.6.46",
+        "sha": "91c50c90004bc2971fb98b34371fee2f96b5af49",
+        "version": "3.6.47",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T12:37:19Z"
+        "published_at": "2026-12-07T12:45:45Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -434,6 +434,16 @@
         "version": "rev-dbf159bb",
         "link": "https://milording.github.io/lampa/lgbt.js",
         "published_at": "2026-10-26T18:35:08Z"
+      },
+      "KinoPub Pro": {
+        "repo": "Alexgood321/lampa-plugins",
+        "path": "kinopub.js",
+        "ref": "f3e308050e6e04336941c8fb3e302a7b4a65298c",
+        "owned": true,
+        "sha": "f3e308050e6e04336941c8fb3e302a7b4a65298c",
+        "version": "0.1.1-alpha",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@f3e308050e6e04336941c8fb3e302a7b4a65298c/kinopub.js",
+        "published_at": "2026-12-07T12:23:42Z"
       },
       "KP Rating Pro": {
         "repo": "Alexgood321/lampa-plugins",
@@ -460,20 +470,10 @@
         "path": "lampa-sync-pro.js",
         "ref": "main",
         "owned": true,
-        "sha": "8eaa7c2589064a04e503e17b9069c4ef8ccfc69d",
-        "version": "0.1.23",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@8eaa7c2589064a04e503e17b9069c4ef8ccfc69d/lampa-sync-pro.js",
-        "published_at": "2026-11-23T13:19:29Z"
-      },
-      "KinoPub Pro": {
-        "repo": "Alexgood321/lampa-plugins",
-        "path": "kinopub.js",
-        "ref": "f3e308050e6e04336941c8fb3e302a7b4a65298c",
-        "owned": true,
-        "sha": "f3e308050e6e04336941c8fb3e302a7b4a65298c",
-        "version": "0.1.1-alpha",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@f3e308050e6e04336941c8fb3e302a7b4a65298c/kinopub.js",
-        "published_at": "2026-12-07T12:23:42Z"
+        "sha": "03f4eca1c8461b58e6fc78e1a076ac0996717470",
+        "version": "0.1.24",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@03f4eca1c8461b58e6fc78e1a076ac0996717470/lampa-sync-pro.js",
+        "published_at": "2026-12-07T12:29:27Z"
       }
     },
     "registered": {
@@ -507,7 +507,7 @@
         "path": "lampa-sync-pro.js",
         "ref": "main",
         "author": "Alexgood321",
-        "descr": "Тестовая альфа: синхронизация серий и продолжения, автоотметка эпизодов, предзагрузка TorrServer перед VLC/IINA и восстановление очереди при конфликте device_seq. Кнопка «Продолжить», кеш TorrServer, кадры TMDB, NUM и Supabase Realtime. HDRezka, CUB и Trakt не затрагиваются.",
+        "descr": "Тестовая альфа: синхронизация серий и продолжения, автоотметка эпизодов, предзагрузка TorrServer перед VLC/IINA и восстановление очереди при конфликте device_seq. Кнопка «Продолжить», кеш TorrServer, кадры TMDB, NUM и Supabase Realtime. HDRezka SHADOW: необязательная локальная диагностика, выключена по умолчанию. Запись HDRezka в Supabase и CUB не включена.",
         "categories": [
           "Мои",
           "Рейтинги и сервисы"
@@ -651,6 +651,11 @@
           "sha": "4a735638fb1971cf287326816eaff8e14777d4b9",
           "version": "1.7.8",
           "published_at": "2026-11-07T09:44:06Z"
+        },
+        {
+          "sha": "aa33fd585477cf1d189f4a1b72cd85dfe887aab4",
+          "version": "1.7.9",
+          "published_at": "2026-12-07T12:43:57Z"
         }
       ],
       "Torrent Styles": [
@@ -716,11 +721,6 @@
       ],
       "My Store": [
         {
-          "sha": "c7b2c8f0846c0e57ea96dcbc65e4772e9654d225",
-          "version": "3.6.35",
-          "published_at": "2026-12-01T01:36:30Z"
-        },
-        {
           "sha": "7aa1a3e6508959be64ac83cccc1ba71eb82eb394",
           "version": "3.6.36",
           "published_at": "2026-12-01T03:53:06Z"
@@ -774,6 +774,11 @@
           "sha": "32fdd46097d1d5fcd563344396a88b6395307806",
           "version": "3.6.46",
           "published_at": "2026-12-07T12:37:19Z"
+        },
+        {
+          "sha": "91c50c90004bc2971fb98b34371fee2f96b5af49",
+          "version": "3.6.47",
+          "published_at": "2026-12-07T12:45:45Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -788,6 +793,13 @@
           "sha": "dbf159bb0c0a69be7b19227e283e43e6c671b7e3",
           "version": "rev-dbf159bb",
           "published_at": "2026-10-26T18:35:08Z"
+        }
+      ],
+      "KinoPub Pro": [
+        {
+          "sha": "f3e308050e6e04336941c8fb3e302a7b4a65298c",
+          "version": "0.1.1-alpha",
+          "published_at": "2026-12-07T12:23:42Z"
         }
       ],
       "KP Rating Pro": [
@@ -851,11 +863,6 @@
       ],
       "Lampa Sync Pro": [
         {
-          "sha": "366185770f99044a8819a05dd087536130806fa7",
-          "version": "0.1.15",
-          "published_at": "2026-11-07T11:27:27Z"
-        },
-        {
           "sha": "cf1d91227dc40cf5c31897bec2ac42be1bb9ecc7",
           "version": "0.1.15",
           "published_at": "2026-11-07T11:30:52Z"
@@ -904,17 +911,15 @@
           "sha": "8eaa7c2589064a04e503e17b9069c4ef8ccfc69d",
           "version": "0.1.23",
           "published_at": "2026-11-23T13:19:29Z"
-        }
-      ],
-      "KinoPub Pro": [
+        },
         {
-          "sha": "f3e308050e6e04336941c8fb3e302a7b4a65298c",
-          "version": "0.1.1-alpha",
-          "published_at": "2026-12-07T12:23:42Z"
+          "sha": "03f4eca1c8461b58e6fc78e1a076ac0996717470",
+          "version": "0.1.24",
+          "published_at": "2026-12-07T12:29:27Z"
         }
       ]
     },
     "auto_update_installed": false,
-    "last_checked_at": "2026-12-07T09:57:05Z"
+    "last_checked_at": "2026-12-07T12:45:48Z"
   }
 }
