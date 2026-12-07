@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.6.43"
+          "version": "3.6.44"
         },
         {
           "name": "KP Rating Pro",
@@ -126,7 +126,7 @@
           "author": "nb557",
           "link": "https://nb557.github.io/plugins/online_mod.js",
           "descr": "Дополнительные онлайн-источники для фильмов и сериалов. На устройстве встречались две записи с одним адресом.",
-          "version": "rev-cde2cf05"
+          "version": "rev-ded0be7d"
         }
       ]
     },
@@ -346,10 +346,10 @@
         "path": "online_mod.js",
         "ref": "main",
         "owned": false,
-        "sha": "cde2cf057e6634df43553fe8deeaef5030f95945",
-        "version": "rev-cde2cf05",
+        "sha": "ded0be7d6b17f513d31e44c20158d047b0f9614a",
+        "version": "rev-ded0be7d",
         "link": "https://nb557.github.io/plugins/online_mod.js",
-        "published_at": "2026-10-25T21:55:46Z"
+        "published_at": "2026-12-06T22:09:10Z"
       },
       "Рейтинг КиноПоиск и IMDb": {
         "repo": "nb557/plugins",
@@ -396,10 +396,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "42afdad9fe658ef3f2a07836f0fcaae4490aa6f7",
-        "version": "3.6.43",
+        "sha": "36ba0c33b1a2ead92136d383a906824ad0f9be60",
+        "version": "3.6.44",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-03T03:03:29Z"
+        "published_at": "2026-12-07T09:57:01Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -655,6 +655,11 @@
           "sha": "cde2cf057e6634df43553fe8deeaef5030f95945",
           "version": "rev-cde2cf05",
           "published_at": "2026-10-25T21:55:46Z"
+        },
+        {
+          "sha": "ded0be7d6b17f513d31e44c20158d047b0f9614a",
+          "version": "rev-ded0be7d",
+          "published_at": "2026-12-06T22:09:10Z"
         }
       ],
       "Рейтинг КиноПоиск и IMDb": [
@@ -740,6 +745,11 @@
           "sha": "42afdad9fe658ef3f2a07836f0fcaae4490aa6f7",
           "version": "3.6.43",
           "published_at": "2026-12-03T03:03:29Z"
+        },
+        {
+          "sha": "36ba0c33b1a2ead92136d383a906824ad0f9be60",
+          "version": "3.6.44",
+          "published_at": "2026-12-07T09:57:01Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -874,6 +884,6 @@
       ]
     },
     "auto_update_installed": false,
-    "last_checked_at": "2026-12-07T09:56:56Z"
+    "last_checked_at": "2026-12-07T09:57:05Z"
   }
 }
