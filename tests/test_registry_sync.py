@@ -29,6 +29,10 @@ for name, item in published["meta"]["tracked"].items():
     assert history[-1]["sha"] == item["sha"], f"{name}: current SHA absent from history tail"
     assert history[-1]["version"] == item["version"], f"{name}: history version mismatch"
 
+assert syncer.extract_version("var VERSION = '0.1.1-alpha', BASE = 'x';") == "0.1.1-alpha"
+assert syncer.extract_version("/*\n * Version: 1.2.3-beta.11\n */") == "1.2.3-beta.11"
+assert syncer.extract_version("const settings = {version: '1.2.3-rc.1+build.2'};") == "1.2.3-rc.1+build.2"
+
 old_root = syncer.ROOT
 old_commit = syncer.latest_path_commit
 old_fetch = syncer.fetch_text
@@ -70,6 +74,9 @@ try:
         assert syncer.sync() == 0
         first = json.loads((root / "live_catalog.json").read_text())
         assert first["meta"]["tracked"][plugin["name"]]["version"] == "1.2.3"
+        assert first["meta"]["catalog_revision"] >= 1
+        assert first["meta"]["verification"][plugin["name"]]["status"] == "verified"
+        assert len(first["meta"]["catalog_content_id"]) == 64
         assert first["meta"]["registered"][plugin["name"]]["path"] == plugin["path"]
         assert sum(sum(x["name"] == plugin["name"] for x in group["results"])
                    for group in first["results"]) == 2
@@ -78,6 +85,8 @@ try:
         assert syncer.sync() == 0
         second = json.loads((root / "live_catalog.json").read_text())
         assert second["meta"]["tracked"][plugin["name"]]["version"] == "1.2.4"
+        assert second["meta"]["catalog_revision"] > first["meta"]["catalog_revision"]
+        assert second["meta"]["catalog_content_id"] != first["meta"]["catalog_content_id"]
         assert "@" + ("b" * 40) in second["meta"]["tracked"][plugin["name"]]["link"]
         history = second["meta"]["history"][plugin["name"]]
         assert history[-2]["sha"] == "a" * 40
