@@ -5,7 +5,7 @@
   var CONFIG = {
     id: 'alexgood321_personal_store',
     component: 'alexgood321_personal_store',
-    version: '3.7.6',
+    version: '3.7.7',
     name: 'Мои плагины',
     catalog: 'https://raw.githubusercontent.com/Alexgood321/store/main/live_catalog.json',
     fallback: 'https://cdn.jsdelivr.net/gh/Alexgood321/store@main/live_catalog.json',
@@ -482,8 +482,22 @@
   var UPDATE_HOLD_KEY = 'alexgood321_update_holds_v1';
   var UPDATE_TRANSACTION_KEY = 'alexgood321_update_transaction_v1';
   var updateWriteBusy = false;
+  // Lampa.Storage.set(key, null) persists the string "null" in localStorage.
+  // After restart get() returns that string (not null). Older runtimes then
+  // interpret a completed transaction as a pending journal forever.
+  function readUpdateJournal() {
+    if(!Lampa.Storage) return false;
+    var value=Lampa.Storage.get(UPDATE_TRANSACTION_KEY,false);
+    if(value===null || value===undefined || value===false || value===0 ||
+       value==='' || value==='null' || value==='false' || value==='0')return false;
+    return value;
+  }
+  function clearUpdateJournal() {
+    Lampa.Storage.set(UPDATE_TRANSACTION_KEY,false);
+    if(readUpdateJournal())throw Error('Journal clear not observable');
+  }
   function recoveryPending() {
-    try {return Boolean(Lampa.Storage && Lampa.Storage.get(UPDATE_TRANSACTION_KEY,null));}
+    try {return Boolean(readUpdateJournal());}
     catch(e){return true;}
   }
   function releaseIsFresh(name) {
@@ -499,11 +513,15 @@
     if(!LIVE_DATA.meta.verification)return catalogIsFresh();
     return Object.keys(LIVE_META).some(releaseIsFresh);
   }
-  function canWriteUpdates(name) {
-    return Boolean(Lampa.Storage && LAST_LIVE_URL &&
-      LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') === 0 && (name?releaseIsFresh(name):catalogHasFreshEntries()) &&
-      !updateWriteBusy && !recoveryPending());
+  function updateBlockReason(name) {
+    if(!Lampa.Storage)return 'Хранилище недоступно';
+    if(recoveryPending())return 'Незавершённая операция обновления';
+    if(updateWriteBusy)return 'Выполняется запись ссылок';
+    if(!LAST_LIVE_URL || LAST_LIVE_URL.indexOf(CONFIG.catalog + '?')!==0)return 'Основной каталог не подтверждён';
+    if(!(name?releaseIsFresh(name):catalogHasFreshEntries()))return 'Нет свежей проверки источника';
+    return '';
   }
+  function canWriteUpdates(name) {return !updateBlockReason(name);}
   function heldRelease(name, sha) {
     try {var holds=Lampa.Storage.get(UPDATE_HOLD_KEY,{}) || {}; return holds[name]===sha;}
     catch(e) {return true;}
@@ -526,7 +544,7 @@
         return {name:e.name,from:e.from,to:e.to};
       })});
       prepared=true;
-      if (!Lampa.Storage.get(UPDATE_TRANSACTION_KEY,null)) throw Error('Journal write not observable');
+      if (!readUpdateJournal() || !Array.isArray(readUpdateJournal().items)) throw Error('Journal write not observable');
       if (backupKey) {
         Lampa.Storage.set(backupKey,backup);
         if (JSON.stringify(Lampa.Storage.get(backupKey,null))!==JSON.stringify(backup)) throw Error('Backup write not observable');
@@ -537,15 +555,15 @@
       var list=Lampa.Plugins.get() || [];
       if (entries.some(function(e){return !list.some(function(item){return item && item.url===e.to;});}))
         throw Error('Saved link not observable');
-      Lampa.Storage.set(UPDATE_TRANSACTION_KEY,null);
+      clearUpdateJournal();
       return true;
     } catch(error) {
       if(mutated) {
         entries.forEach(function(e){e.item.url=e.from;});
-        try {if(Lampa.Plugins.save()===false)throw Error('Recovery save rejected');if(backupKey)Lampa.Storage.set(backupKey,previousBackup);Lampa.Storage.set(UPDATE_TRANSACTION_KEY,null);}
+        try {if(Lampa.Plugins.save()===false)throw Error('Recovery save rejected');if(backupKey)Lampa.Storage.set(backupKey,previousBackup);clearUpdateJournal();}
         catch(restoreError) {console.warn('[My Store] Recovery required:',restoreError);}
       } else if(prepared) {
-        try {Lampa.Storage.set(UPDATE_TRANSACTION_KEY,null);}catch(ignored){}
+        try {clearUpdateJournal();}catch(ignored){}
       }
       console.warn('[My Store] Link transaction failed:',error);
       return false;
@@ -556,8 +574,11 @@
   function recoverLinkTransaction() {
     if(!Lampa.Storage || !Lampa.Plugins || !Lampa.Plugins.get || !Lampa.Plugins.save) return;
     try {
-      var journal=Lampa.Storage.get(UPDATE_TRANSACTION_KEY,null);
-      if(!journal) return;
+      var journal=readUpdateJournal();
+      if(!journal) {
+        if(Lampa.Storage.get(UPDATE_TRANSACTION_KEY,false)==='null')clearUpdateJournal();
+        return;
+      }
       if(!Array.isArray(journal.items) || !journal.items.length) return;
       var list=Lampa.Plugins.get()||[], restore=[];
       for(var i=0;i<journal.items.length;i++){
@@ -567,7 +588,7 @@
       }
       restore.forEach(function(r){r.item.url=r.entry.from;});
       if(restore.length && Lampa.Plugins.save()===false) throw Error('Recovery save rejected');
-      Lampa.Storage.set(UPDATE_TRANSACTION_KEY,null);
+      clearUpdateJournal();
     }catch(error){console.warn('[My Store] Link recovery pending:',error);}
   }
   function recordUpdate(name,from,to,event) {
@@ -913,7 +934,7 @@
     else if(canRestart)hint.hint='Ссылка обновлена. Для применения нужен перезапуск Lampa.';
     else if(canPin)hint.hint='Можно вручную закрепить проверенный SHA.';
     else if(outdated && !canUpdate)hint.hint=saved===null?'Новая сборка найдена; проверяется установленный JS.':
-      !canWriteUpdates(name)?'Новая сборка найдена; установка отложена: каталог или запись не подтверждены.':
+      !canWriteUpdates(name)?'Новая сборка найдена; установка отложена: '+updateBlockReason(name)+'.':
       !uniqueWritableTarget(name,info)?'Новая сборка найдена; неоднозначная установка (дубликаты).':
       'Новая сборка найдена; версия или направление SHA не подтверждены.';
     else if(unconfirmed)hint.hint=name==='SURS Pro'?'Ссылка сохранена, запуск SURS не подтверждён.':'Ссылка актуальна, выполнение JS не подтверждено.';
@@ -1355,25 +1376,28 @@
 
   function refreshHeaderBatchBadge() {
     if (!headerBatchButton || !isHeaderBatchEnabled()) return;
-    var count=0;
-    if (canWriteUpdates()) {
-      var plan=getSafeBatchPlan();
-      count=plan.items.length+(!plan.items.some(function(e){return e.loader;}) &&
-        (needsCoreReload()||loaderNeedsRestart())?1:0)+countPendingPluginActivations();
+    var count=0, blocked=0;
+    for(var name in LIVE_META){
+      if(!Object.prototype.hasOwnProperty.call(LIVE_META,name))continue;
+      var state=updateState(name);
+      if(!state)continue;
+      if(state.canUpdate||state.canLoaderUpdate||state.canRestart)count++;
+      else if(state.outdated)blocked++;
     }
+    var total=count+blocked;
     var bubble=headerBatchButton.find('.alex-store-header-batch-count');
     if (bubble && bubble.length) {
       bubble.text(headerBatchPendingRestart ? '✓' :
-        (count>0?String(count>9?'9+':count):''));
-      bubble.toggle(headerBatchPendingRestart || count>0);
+        (total>0?String(total>9?'9+':total):''));
+      bubble.toggle(headerBatchPendingRestart || total>0);
     }
-    headerBatchButton.toggleClass('alex-store-header-batch-update',count>0);
+    headerBatchButton.toggleClass('alex-store-header-batch-update',total>0);
     headerBatchButton.toggleClass('alex-store-header-batch-restart',headerBatchPendingRestart);
     headerBatchButton.attr('title',headerBatchPendingRestart ?
       'Ссылки обновлены. Перезапустите Lampa.' :
-      (count ? 'Обновить плагины: '+count : 'Проверить и обновить плагины'));
+      (total ? 'Обновления: '+total+(blocked?' · заблокировано: '+blocked+' · '+(updateBlockReason()||'проверка версий'):'') : 'Проверить и обновить плагины'));
     headerBatchButton.attr('aria-label','My Store: '+
-      (count ? count+' обновлений' : 'проверить все обновления'));
+      (total ? total+' обновлений, '+blocked+' ожидают проверки' : 'проверить все обновления'));
   }
 
   function ensureHeaderBatchStyle() {
@@ -1554,6 +1578,9 @@
           notice('Массовое обновление отменено: отсутствует проверенная версия каталога.');
           return;
         }
+        if(!canWriteUpdates()) {
+          done();notice('Обновление отложено: '+updateBlockReason()+'.');return;
+        }
         var plan=getSafeBatchPlan();
         var corePending=needsCoreReload()||loaderNeedsRestart();
         var pendingRestart=headerBatchPendingRestart ||
@@ -1701,6 +1728,9 @@
         {title:'Центральная синхронизация',
          subtitle:(catalogIsFresh() ? 'Актуальна · ' : 'Нет свежего подтверждения · ') +
            displayTime(Date.parse(device.last_central_sync || '') || 0)},
+        {title:'Источник каталога',subtitle:LAST_LIVE_URL||'Не подтверждён'},
+        {title:'Разрешение обновлений',subtitle:updateBlockReason()||'Разрешено'},
+        {title:'Загрузчик My Store',subtitle:(window.AlexgoodStoreBootstrap||{}).version||'Не подтверждён'},
         {title:'Последнее изменение ссылок',subtitle:displayTime(device.last_update_at)}
       ];
       var own=Object.keys(latest).filter(function(name){return latest[name].owned});
