@@ -214,6 +214,7 @@
       // already accepted from another request in this session.
       var previousStamp = LIVE_DATA && LIVE_DATA.meta && Date.parse(LIVE_DATA.meta.last_checked_at);
       var incomingStamp = Date.parse(data.meta.last_checked_at);
+      if(!isFinite(incomingStamp) || incomingStamp>Date.now()+5*60*1000)return false;
       if (isFinite(previousStamp) && (!isFinite(incomingStamp) || incomingStamp < previousStamp))
         return false;
       // Content revision is independent of the verification heartbeat.
@@ -493,8 +494,9 @@
     if (!entries.length || updateWriteBusy || recoveryPending() || !Lampa.Storage ||
         !Lampa.Plugins || typeof Lampa.Plugins.save !== 'function') return false;
     updateWriteBusy=true;
-    var prepared=false, mutated=false;
+    var prepared=false, mutated=false, previousBackup=null;
     try {
+      if(backupKey)previousBackup=Lampa.Storage.get(backupKey,null);
       // Preserve the exact old and new URLs before any mutation.
       Lampa.Storage.set(UPDATE_TRANSACTION_KEY,{at:Date.now(),items:entries.map(function(e){
         return {name:e.name,from:e.from,to:e.to};
@@ -503,7 +505,7 @@
       if (!Lampa.Storage.get(UPDATE_TRANSACTION_KEY,null)) throw Error('Journal write not observable');
       if (backupKey) {
         Lampa.Storage.set(backupKey,backup);
-        if (!Lampa.Storage.get(backupKey,null)) throw Error('Backup write not observable');
+        if (JSON.stringify(Lampa.Storage.get(backupKey,null))!==JSON.stringify(backup)) throw Error('Backup write not observable');
       }
       mutated=true;
       for(var i=0;i<entries.length;i++) entries[i].item.url=entries[i].to;
@@ -516,7 +518,7 @@
     } catch(error) {
       if(mutated) {
         entries.forEach(function(e){e.item.url=e.from;});
-        try {Lampa.Plugins.save(); Lampa.Storage.set(UPDATE_TRANSACTION_KEY,null);}
+        try {if(Lampa.Plugins.save()===false)throw Error('Recovery save rejected');if(backupKey)Lampa.Storage.set(backupKey,previousBackup);Lampa.Storage.set(UPDATE_TRANSACTION_KEY,null);}
         catch(restoreError) {console.warn('[My Store] Recovery required:',restoreError);}
       } else if(prepared) {
         try {Lampa.Storage.set(UPDATE_TRANSACTION_KEY,null);}catch(ignored){}
@@ -1953,6 +1955,7 @@
           // Version fetching is asynchronous. Re-check opt-in updates as soon
           // as an old installed SHA has been verified, not five minutes later.
           var updated = [], delivered = true;
+          try {
           if (catalogHasFreshEntries() && LAST_LIVE_URL &&
               LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') === 0) {
             updated = updateInstalledAutomatically(true);
@@ -1962,7 +1965,7 @@
                 '). Перезапустите Lampa для применения кода.');
             }
           }
-          try {notifyNewCatalogReleases(updated,delivered);if(skinRoot)queueSkin();refreshOpenUpdateRows();refreshHeaderBatchBadge();}
+          notifyNewCatalogReleases(updated,delivered);if(skinRoot)queueSkin();refreshOpenUpdateRows();refreshHeaderBatchBadge();}
           catch(error){console.warn('[My Store] Version UI refresh:',error);}
           finally {runVersionTasks();}
         }
