@@ -53,13 +53,13 @@ for(const status of [1,'1',true]){
   const {q,notes,saves}=launch([{url:latest.link,status:1}],old.version);
   q.report([],0);
   assert.match(notes.at(-1),/Ожидают перезапуска Lampa: SURS Pro 4\.0\.23/);
-  assert.doesNotMatch(notes.at(-1),/Новых версий не найдено/);
+  assert.doesNotMatch(notes.at(-1),/Новых версий для установки не найдено/);
   assert.equal(saves.length,0);
 }
 {
   const {q,notes}=launch([{url:latest.link,status:1}],latest.version);
   q.report([],0);
-  assert.match(notes.at(-1),/Новых версий не найдено/);
+  assert.match(notes.at(-1),/Новых версий для установки не найдено/);
   assert.doesNotMatch(notes.at(-1),/Ожидают перезапуска/);
 }
 {

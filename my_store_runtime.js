@@ -5,7 +5,7 @@
   var CONFIG = {
     id: 'alexgood321_personal_store',
     component: 'alexgood321_personal_store',
-    version: '3.7.11',
+    version: '3.7.12',
     name: 'Мои плагины',
     catalog: 'https://raw.githubusercontent.com/Alexgood321/store/main/live_catalog.json',
     fallback: 'https://cdn.jsdelivr.net/gh/Alexgood321/store@main/live_catalog.json',
@@ -736,9 +736,10 @@
 
     var available = [];
     var manualPinCandidates = [];
-    var unknown = 0;
+    var unknown = [];
     var pending = [], blocked=[];
     function report(message) {
+      if(unknown.length && (available.length||manualPinCandidates.length||blocked.length))message+=' Не подтверждена установленная сборка: '+unknown.slice(0,4).join(', ')+'.';
       notice(message + (pending.length ? ' Ожидают перезапуска Lampa: ' + pending.slice(0,4).join(', ') + '.' : '') + (blocked.length?' Найдены, но установка пока не подтверждена: '+blocked.slice(0,4).join(', ')+'.':''));
     }
     for (var name in LIVE_META) {
@@ -758,9 +759,8 @@
         pending.push(name + ' ' + info.version);
       } else if (state && state.canPin) {
         manualPinCandidates.push(name);
-      } else {
-        var pinned = /@[a-f0-9]{7,40}\//i.test(String(current.url || ''));
-        if(state && (state.unconfirmed||state.checking) || !pinned && isVersionNewer('0.0',info.version) && !cachedSourceVersion(current.url)) unknown++;
+      } else if(state && state.releaseStatus==='unresolved') {
+        unknown.push(name);
       }
     }
 
@@ -782,13 +782,13 @@
         '. Откройте «Обновления плагинов» для ручного закрепления.');
     } else if (blocked.length) {
       report('Требуется проверка установленных сборок.');
-    } else if (unknown) {
-      report('Каталог проверен. Версии ' + unknown +
-        ' плагинов не удалось определить; результат неполный.');
+    } else if (unknown.length) {
+      report('Проверка обновлений: не удалось подтвердить установленную сборку: ' +
+        unknown.slice(0,4).join(', ') + (unknown.length>4?' и ещё '+(unknown.length-4):'') + '.');
     } else if (pending.length) {
       report('Ссылки обновлены.');
     } else {
-      report('Проверено. Новых версий не найдено.');
+      report('Проверено. Новых версий для установки не найдено.');
     }
   }
 
@@ -912,6 +912,25 @@
   }
 
   var openUpdateRows=[];
+  // Release identity, publisher metadata and actual execution are independent
+  // evidence. In particular, lack of a runtime handshake cannot invalidate an
+  // already verified immutable release URL. A publisher-owned floating URL
+  // has no local immutable identity and must not be reported as a verified
+  // installed build merely because the publisher's catalog is current.
+  function releaseEvidence(name,info,installed,saved,running) {
+    var url=String(installed.url||'');
+    if(name==='My Store')return running?'runtime-known':'unresolved';
+    var pin=url.match(/@([a-f0-9]{7,40})\//i) ||
+      url.match(/^https:\/\/(?:raw\.githubusercontent\.com|rawcdn\.githack\.com)\/[^/]+\/[^/]+\/([a-f0-9]{7,40})\//i);
+    var sameIdentity=installedGithubKey(url)===(String(info.repo||'')+'/'+String(info.path||'')).toLowerCase();
+    if(pin && sameIdentity && info.sha &&
+        String(info.sha).toLowerCase().indexOf(pin[1].toLowerCase())===0)
+      return 'current-pin';
+    if(!info.owned && !pin && normalized(url)===normalized(info.link))
+      return 'publisher';
+    if(semanticVersion(saved)||semanticVersion(running))return 'version-known';
+    return 'unresolved';
+  }
   function updateState(name) {
     var info=LIVE_META[name],installed=info && findInstalled(name,info);
     if(!installed) return null;
@@ -926,7 +945,10 @@
     var canLoaderUpdate=Boolean(active && loaderCandidate && canWriteUpdates(name));
     var canRestart=active && !canUpdate && !canPin && !canLoaderUpdate &&
       (pluginNeedsActivation(name,info,installed) || name==='My Store' && (needsCoreReload()||loaderNeedsRestart()));
-    var unconfirmed=active && !outdated && !canPin && !canRestart && info.owned && !running && installed.url===info.link;
+    var releaseStatus=active?releaseEvidence(name,info,installed,saved,running):'disabled';
+    var runtimeStatus=!active?'disabled':!running?'unconfirmed':
+      isVersionNewer(running,info.version)?'older':isVersionNewer(info.version,running)?'ahead':'confirmed';
+    var unconfirmed=active && !outdated && !canPin && !canRestart && info.owned && !running && releaseStatus==='current-pin';
     var hint=versionDisplayState(name,saved||'',info.version||'',outdated);
     if(!active) hint.hint='Плагин отключён.';
     else if(ahead)hint.hint='Локальная версия новее каталога. Автооткат запрещён.';
@@ -938,12 +960,15 @@
       !uniqueWritableTarget(name,info)?'Новая сборка найдена; неоднозначная установка (дубликаты).':
       'Новая сборка найдена; версия или направление SHA не подтверждены.';
     else if(unconfirmed)hint.hint=name==='SURS Pro'?'Ссылка сохранена, запуск SURS не подтверждён.':'Ссылка актуальна, выполнение JS не подтверждено.';
+    else if(releaseStatus==='publisher' && !running)hint.hint='Проверена ревизия автора. Фактически загруженный JS не подтверждён.';
+    else if(releaseStatus==='unresolved')hint.hint='Установленная сборка не подтверждена.';
     if(heldRelease(name,info.sha))hint.hint+=' Автоустановка отменённого SHA приостановлена.';
     var copies=matchingInstalled(name,info).length;
     if(copies>1)hint.hint+=' Установлено копий: '+copies+'.';
     return {title:name,name:name,subtitle:hint.hint+runtimeSuffix(name,saved||''),canUpdate:canUpdate,canPin:canPin,
       canRestart:canRestart,canLoaderUpdate:canLoaderUpdate,unconfirmedSurs:unconfirmed,unsafeUpdate:outdated&&!canUpdate&&!canPin,
-      outdated:outdated,eligible:eligible,checking:saved===null,unconfirmed:unconfirmed,ahead:ahead,versionDisplay:hint};
+      outdated:outdated,eligible:eligible,checking:saved===null,unconfirmed:unconfirmed,ahead:ahead,
+      releaseStatus:releaseStatus,runtimeStatus:runtimeStatus,versionDisplay:hint};
   }
   function refreshOpenUpdateRows() {
     openUpdateRows=openUpdateRows.filter(function(entry){
@@ -1730,6 +1755,9 @@
            displayTime(Date.parse(device.last_central_sync || '') || 0)},
         {title:'Источник каталога',subtitle:LAST_LIVE_URL||'Не подтверждён'},
         {title:'Разрешение обновлений',subtitle:updateBlockReason()||'Разрешено'},
+        {title:'Подтверждение запуска плагинов',subtitle:Object.keys(latest).filter(function(n){
+          var state=updateState(n);return state && latest[n].owned && state.runtimeStatus==='unconfirmed';
+        }).join(', ')||'Запуск установленных активных собственных плагинов подтверждён'},
         {title:'Загрузчик My Store',subtitle:(window.AlexgoodStoreBootstrap||{}).version||'Не подтверждён'},
         {title:'Последнее изменение ссылок',subtitle:displayTime(device.last_update_at)}
       ];
