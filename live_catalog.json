@@ -52,7 +52,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.6.44"
+          "version": "3.6.45"
         },
         {
           "name": "KP Rating Pro",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "36ba0c33b1a2ead92136d383a906824ad0f9be60",
-        "version": "3.6.44",
+        "sha": "a776dea553f94d2b333e3a6920bc502fc28b5a3d",
+        "version": "3.6.45",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T09:57:01Z"
+        "published_at": "2026-12-07T12:29:04Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -706,11 +706,6 @@
       ],
       "My Store": [
         {
-          "sha": "ad46820067f05604ab91ba29f96dfb1d7c47b6ad",
-          "version": "3.6.33",
-          "published_at": "2026-12-01T01:23:23Z"
-        },
-        {
           "sha": "6bcc25ad17dfdf5a61731c5c3a9aa28fbba014f8",
           "version": "3.6.34",
           "published_at": "2026-12-01T01:28:41Z"
@@ -764,6 +759,11 @@
           "sha": "36ba0c33b1a2ead92136d383a906824ad0f9be60",
           "version": "3.6.44",
           "published_at": "2026-12-07T09:57:01Z"
+        },
+        {
+          "sha": "a776dea553f94d2b333e3a6920bc502fc28b5a3d",
+          "version": "3.6.45",
+          "published_at": "2026-12-07T12:29:04Z"
         }
       ],
       "Lampa Shield Ads": [
