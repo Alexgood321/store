@@ -3,12 +3,14 @@
   "name": "My Store",
   "runtime": {
     "path": "my_store_runtime.js",
-    "version": "3.6.49",
-    "sha": "54c5d99259b30c227668f742bf36d6ede34b7db6"
+    "version": "3.7.0",
+    "sha": "f6d5f0ce68deae4a99d90da76088db26fb3eb72f"
   },
   "loader": {
     "path": "my_store_loader.js",
-    "min_version": "1.1.0"
+    "min_version": "1.1.0",
+    "sha": "9ef8a5550f09a5ff44899bb72c752ee0611c1c77",
+    "version": "1.2.0"
   },
   "policy": {
     "activate": "on_next_launch",

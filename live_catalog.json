@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.6.49"
+          "version": "3.7.0"
         },
         {
           "name": "KinoPub Pro",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "54c5d99259b30c227668f742bf36d6ede34b7db6",
-        "version": "3.6.49",
+        "sha": "f6d5f0ce68deae4a99d90da76088db26fb3eb72f",
+        "version": "3.7.0",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T13:10:16Z"
+        "published_at": "2026-12-07T13:41:32Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -779,6 +779,11 @@
           "sha": "54c5d99259b30c227668f742bf36d6ede34b7db6",
           "version": "3.6.49",
           "published_at": "2026-12-07T13:10:16Z"
+        },
+        {
+          "sha": "f6d5f0ce68deae4a99d90da76088db26fb3eb72f",
+          "version": "3.7.0",
+          "published_at": "2026-12-07T13:41:32Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -925,6 +930,97 @@
       ]
     },
     "auto_update_installed": false,
-    "last_checked_at": "2026-12-07T13:45:42Z"
+    "verification": {
+      "SURS Pro": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "Home Categories Pro": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "NUM Series Pro": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "HDREZKA": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "Torrent Styles": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "Navigation Bar": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "Продолжить просмотр": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "Онлайн Мод": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "Рейтинг КиноПоиск и IMDb": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "Настройка шапки": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "TraktTV": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "EasyTorrent": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "My Store": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:55Z"
+      },
+      "Lampa Shield Ads": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "LGBT Unblock": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "KinoPub Pro": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "KP Rating Pro": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "TorrServer Switch Pro": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      },
+      "Lampa Sync Pro": {
+        "status": "verified",
+        "checked_at": "2026-12-07T13:49:53Z"
+      }
+    },
+    "last_checked_at": "2026-12-07T13:49:54Z",
+    "catalog_revision": 2,
+    "catalog_content_id": "048ae837e1b1303a093ec974aaa2d387fb1330b24ed7e3759499017ee4fd2348",
+    "loader": {
+      "path": "my_store_loader.js",
+      "sha": "9ef8a5550f09a5ff44899bb72c752ee0611c1c77",
+      "version": "1.2.0",
+      "history": [
+        {
+          "sha": "9ef8a5550f09a5ff44899bb72c752ee0611c1c77",
+          "version": "1.2.0"
+        }
+      ]
+    }
   }
 }
