@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.7.6"
+          "version": "3.7.7"
         },
         {
           "name": "KinoPub Pro",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "c6b6d01b24c0ba96ea3b066915dd1259566c8762",
-        "version": "3.7.6",
+        "sha": "ea86c751ef641a2c9a7bddefdcdab86a2c1bd928",
+        "version": "3.7.7",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T14:17:00Z"
+        "published_at": "2026-12-07T14:23:59Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -799,6 +799,11 @@
           "sha": "c6b6d01b24c0ba96ea3b066915dd1259566c8762",
           "version": "3.7.6",
           "published_at": "2026-12-07T14:17:00Z"
+        },
+        {
+          "sha": "ea86c751ef641a2c9a7bddefdcdab86a2c1bd928",
+          "version": "3.7.7",
+          "published_at": "2026-12-07T14:23:59Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -972,7 +977,7 @@
       },
       "Home Categories Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "NUM Series Pro": {
         "status": "verified",
@@ -984,66 +989,66 @@
       },
       "Torrent Styles": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "Navigation Bar": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "Продолжить просмотр": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "Онлайн Мод": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "Рейтинг КиноПоиск и IMDb": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "Настройка шапки": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "TraktTV": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "EasyTorrent": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "My Store": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:10:51Z"
+        "checked_at": "2026-12-07T14:27:05Z"
       },
       "Lampa Shield Ads": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "LGBT Unblock": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "KinoPub Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "KP Rating Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "TorrServer Switch Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T13:49:53Z"
+        "checked_at": "2026-12-07T14:27:03Z"
       },
       "Lampa Sync Pro": {
         "status": "verified",
         "checked_at": "2026-12-07T14:08:06Z"
       }
     },
-    "last_checked_at": "2026-12-07T14:10:51Z",
+    "last_checked_at": "2026-12-07T14:27:04Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "9ef8a5550f09a5ff44899bb72c752ee0611c1c77",
@@ -1055,7 +1060,7 @@
         }
       ]
     },
-    "catalog_revision": 8,
-    "catalog_content_id": "2f473e7d99f6f166c44a9b1d3501824ae79b3e276be952bcb49f18d15f9525a8"
+    "catalog_revision": 9,
+    "catalog_content_id": "8e28c5682db8255f9a1db8db5ee6ceee6ca7bb2e4d61de59250f81886b47f9ee"
   }
 }
