@@ -45,14 +45,14 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.7.14"
+          "version": "3.7.15"
         },
         {
           "name": "KinoPub Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@4b366cd95901e5f5e53ccf6c125550faf2dd34d1/kinopub.js",
-          "descr": "ALPHA: KinoPub в Lampa. Сезоны, качество, прогресс, штатное переключение аудиодорожек встроенного плеера, диагностика.",
-          "version": "0.1.7-alpha"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@005bf48902118a1ab538c60ad6ab278f0e771d42/kinopub.js",
+          "descr": "ALPHA: KinoPub в Lampa. Сезоны, качество, прогресс, переключение аудио и опциональная передача полного HLS4 внешнему плееру.",
+          "version": "0.1.8-alpha"
         }
       ]
     },
@@ -109,9 +109,9 @@
         {
           "name": "KinoPub Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@4b366cd95901e5f5e53ccf6c125550faf2dd34d1/kinopub.js",
-          "descr": "ALPHA: KinoPub в Lampa. Сезоны, качество, прогресс, штатное переключение аудиодорожек встроенного плеера, диагностика.",
-          "version": "0.1.7-alpha"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@005bf48902118a1ab538c60ad6ab278f0e771d42/kinopub.js",
+          "descr": "ALPHA: KinoPub в Lampa. Сезоны, качество, прогресс, переключение аудио и опциональная передача полного HLS4 внешнему плееру.",
+          "version": "0.1.8-alpha"
         },
         {
           "name": "Онлайн Мод",
