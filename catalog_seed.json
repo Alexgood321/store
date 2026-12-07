@@ -45,14 +45,14 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.6.48"
+          "version": "3.6.49"
         },
         {
           "name": "KinoPub Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@f3e308050e6e04336941c8fb3e302a7b4a65298c/kinopub.js",
-          "descr": "ALPHA: тестовый источник KinoPub в карточке Lampa, авторизация по коду устройства и 2FA, выбор сезона, серии, качества и озвучки. Реальная совместимость ещё проверяется.",
-          "version": "0.1.1-alpha"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@ae3c3a7431eaee2df151c169703990b1699510bb/kinopub.js",
+          "descr": "ALPHA: нативный экран KinoPub, список серий, фильтры сезона, озвучки и качества, сохранение выбора, авторизация по коду устройства и опциональная кнопка после «Смотреть».",
+          "version": "0.1.2-alpha"
         }
       ]
     },
@@ -109,9 +109,9 @@
         {
           "name": "KinoPub Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@f3e308050e6e04336941c8fb3e302a7b4a65298c/kinopub.js",
-          "descr": "ALPHA: тестовый источник KinoPub в карточке Lampa, авторизация по коду устройства и 2FA, выбор сезона, серии, качества и озвучки. Реальная совместимость ещё проверяется.",
-          "version": "0.1.1-alpha"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@ae3c3a7431eaee2df151c169703990b1699510bb/kinopub.js",
+          "descr": "ALPHA: нативный экран KinoPub, список серий, фильтры сезона, озвучки и качества, сохранение выбора, авторизация по коду устройства и опциональная кнопка после «Смотреть».",
+          "version": "0.1.2-alpha"
         },
         {
           "name": "Онлайн Мод",
