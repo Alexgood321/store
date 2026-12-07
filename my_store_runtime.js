@@ -150,12 +150,17 @@
   var CATALOG_FLOOR_KEY='alexgood321_catalog_revision_floor_v1';
   function validRevision(value){return typeof value==='number' && isFinite(value) && value>=1 && Math.floor(value)===value && value<=9007199254740991;}
   function catalogRevisionFloor(){
-    try {var saved=Lampa.Storage && Lampa.Storage.get(CATALOG_FLOOR_KEY,0);return validRevision(saved)?saved:0;}
-    catch(e){return 0;}
+    try {
+      var saved=Lampa.Storage && Lampa.Storage.get(CATALOG_FLOOR_KEY,0);
+      if(validRevision(saved))return {revision:saved,id:''};
+      if(saved && validRevision(saved.revision))return {revision:saved.revision,id:String(saved.id||'')};
+    }catch(e){}
+    return {revision:0,id:''};
   }
-  function rememberCatalogRevision(value){
-    if(!validRevision(value)||value<=catalogRevisionFloor())return;
-    try{if(Lampa.Storage)Lampa.Storage.set(CATALOG_FLOOR_KEY,value);}catch(e){}
+  function rememberCatalogRevision(value,id){
+    var floor=catalogRevisionFloor();
+    if(!validRevision(value)||value<floor.revision || value===floor.revision && floor.id)return;
+    try{if(Lampa.Storage)Lampa.Storage.set(CATALOG_FLOOR_KEY,{revision:value,id:id});}catch(e){}
   }
   var UPDATE_BACKUP_KEY = 'alexgood321_store_update_backup';
   var AUTO_KEY = 'alexgood321_store_auto_update';
@@ -220,9 +225,26 @@
       // Content revision is independent of the verification heartbeat.
       var previousRevision = LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.catalog_revision;
       var incomingRevision = data.meta.catalog_revision;
-      var revisionFloor=Math.max(validRevision(previousRevision)?previousRevision:0,catalogRevisionFloor());
-      if (revisionFloor && (!validRevision(incomingRevision) || incomingRevision<revisionFloor))
-        return false;
+      var savedFloor=catalogRevisionFloor();
+      var revisionFloor=Math.max(validRevision(previousRevision)?previousRevision:0,savedFloor.revision);
+      if(revisionFloor && (!validRevision(incomingRevision) || incomingRevision<revisionFloor))return false;
+      if(validRevision(incomingRevision)){
+        var incomingID=String(data.meta.catalog_content_id||'');
+        if(!/^[a-f0-9]{64}$/.test(incomingID))return false;
+        if(savedFloor.revision===incomingRevision && savedFloor.id && savedFloor.id!==incomingID)return false;
+        if(previousRevision===incomingRevision && LIVE_DATA.meta.catalog_content_id &&
+            LIVE_DATA.meta.catalog_content_id!==incomingID)return false;
+        var entries=data.meta.tracked;
+        for(var name in entries){
+          if(!Object.prototype.hasOwnProperty.call(entries,name))continue;
+          var entry=entries[name];
+          if(!entry || !/^[a-f0-9]{40}$/.test(String(entry.sha||'')) ||
+              typeof entry.link!=='string' || typeof entry.version!=='string' ||
+              !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(String(entry.repo||'')) ||
+              !/^[A-Za-z0-9_./-]+\.js$/.test(String(entry.path||'')) || entry.path.indexOf('..')!==-1)return false;
+          if(entry.owned && entry.link!=='https://cdn.jsdelivr.net/gh/'+entry.repo+'@'+entry.sha+'/'+entry.path)return false;
+        }
+      }
       if (LIVE_DATA && LIVE_DATA.meta) {
         var oldEntries = LIVE_META || {}, nextEntries = data.meta.tracked;
         for (var n in oldEntries) {
@@ -238,7 +260,7 @@
       }
       if(requestSerial<acceptedRequestSerial && incomingStamp<=previousStamp) return false;
       acceptedRequestSerial=requestSerial;
-      if(i===0)rememberCatalogRevision(incomingRevision);
+      if(i===0)rememberCatalogRevision(incomingRevision,String(data.meta.catalog_content_id||''));
       LIVE_DATA = data;
       LAST_LIVE_URL = url;
       lastLiveLoadAt = Date.now();
@@ -470,7 +492,7 @@
     var check=verification[name];
     if(!check || check.status!=='verified')return false;
     var stamp=Date.parse(check.checked_at||'');
-    return isFinite(stamp)&&Date.now()>=stamp&&Date.now()-stamp<=12*60*60*1000;
+    return isFinite(stamp)&&Date.now()+5*60*1000>=stamp&&Date.now()-stamp<=12*60*60*1000;
   }
   function catalogHasFreshEntries(){
     if(!LIVE_DATA || !LIVE_DATA.meta)return false;
@@ -876,7 +898,8 @@
     var saved=installedVersion(String(installed.url),info),running=runningVersion(name);
     var ahead=isVersionNewer(info.version,saved)||isVersionNewer(info.version,running);
     var outdated=active && !ahead && isUpdateAvailable(name);
-    var canUpdate=outdated && automaticUpgradeIsSafe(name,info) && canWriteUpdates(name);
+    var eligible=outdated && automaticUpgradeIsSafe(name,info);
+    var canUpdate=eligible && canWriteUpdates(name);
     var canPin=active && !canUpdate && canWriteUpdates(name) && canPinVerifiedRelease(name,info);
     var loaderCandidate=name==='My Store'?loaderUpdateTarget():null;
     var canLoaderUpdate=Boolean(active && loaderCandidate && canWriteUpdates(name));
@@ -899,7 +922,7 @@
     if(copies>1)hint.hint+=' Установлено копий: '+copies+'.';
     return {title:name,name:name,subtitle:hint.hint+runtimeSuffix(name,saved||''),canUpdate:canUpdate,canPin:canPin,
       canRestart:canRestart,canLoaderUpdate:canLoaderUpdate,unconfirmedSurs:unconfirmed,unsafeUpdate:outdated&&!canUpdate&&!canPin,
-      outdated:outdated,checking:saved===null,unconfirmed:unconfirmed,ahead:ahead,versionDisplay:hint};
+      outdated:outdated,eligible:eligible,checking:saved===null,unconfirmed:unconfirmed,ahead:ahead,versionDisplay:hint};
   }
   function refreshOpenUpdateRows() {
     openUpdateRows=openUpdateRows.filter(function(entry){
@@ -1283,10 +1306,11 @@
       if (!installed || !installed.url || installed.status === 0 ||
           installed.status === '0' || installed.status === false) continue;
       if (installed.url === meta.link) {result.already++;continue;}
-      if (!isUpdateAvailable(name)) continue;
+      var state=updateState(name);
+      if(!state || !state.outdated)continue;
       // All tracked installed plugins are eligible; missing/older semantic
       // versions or unverifiable GitHub revisions are deliberately skipped.
-      if (!automaticUpgradeIsSafe(name,meta) || LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.verification && !releaseIsFresh(name)) {
+      if (!state.eligible || LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.verification && !releaseIsFresh(name)) {
         result.skipped.push(name);
         continue;
       }
