@@ -29,9 +29,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@3c4912376e051d877f4772ea9eb71b37994b64f3/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@d1a760f278eac201ab93dba2d42dc804e2634cc9/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.13"
+          "version": "1.7.14"
         },
         {
           "name": "Lampa Shield Ads",
@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.7.9"
+          "version": "3.7.10"
         },
         {
           "name": "KinoPub Pro",
@@ -124,9 +124,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@3c4912376e051d877f4772ea9eb71b37994b64f3/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@d1a760f278eac201ab93dba2d42dc804e2634cc9/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.13"
+          "version": "1.7.14"
         },
         {
           "name": "KinoPub Pro",
@@ -320,10 +320,10 @@
         "path": "rezka.js",
         "ref": "main",
         "owned": true,
-        "sha": "3c4912376e051d877f4772ea9eb71b37994b64f3",
-        "version": "1.7.13",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@3c4912376e051d877f4772ea9eb71b37994b64f3/rezka.js",
-        "published_at": "2026-12-07T14:30:46Z"
+        "sha": "d1a760f278eac201ab93dba2d42dc804e2634cc9",
+        "version": "1.7.14",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@d1a760f278eac201ab93dba2d42dc804e2634cc9/rezka.js",
+        "published_at": "2026-12-07T15:34:22Z"
       },
       "Torrent Styles": {
         "repo": "Alexgood321/store",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "c0ebc82499839c59579b3e5b09ea440d5bc2c1a2",
-        "version": "3.7.9",
+        "sha": "dfdb6b792d4eb52adb0a77adeea7546dcec37b26",
+        "version": "3.7.10",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T14:36:42Z"
+        "published_at": "2026-12-07T15:35:34Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -681,6 +681,11 @@
           "sha": "3c4912376e051d877f4772ea9eb71b37994b64f3",
           "version": "1.7.13",
           "published_at": "2026-12-07T14:30:46Z"
+        },
+        {
+          "sha": "d1a760f278eac201ab93dba2d42dc804e2634cc9",
+          "version": "1.7.14",
+          "published_at": "2026-12-07T15:34:22Z"
         }
       ],
       "Torrent Styles": [
@@ -804,6 +809,11 @@
           "sha": "c0ebc82499839c59579b3e5b09ea440d5bc2c1a2",
           "version": "3.7.9",
           "published_at": "2026-12-07T14:36:42Z"
+        },
+        {
+          "sha": "dfdb6b792d4eb52adb0a77adeea7546dcec37b26",
+          "version": "3.7.10",
+          "published_at": "2026-12-07T15:35:34Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -978,82 +988,82 @@
     "verification": {
       "SURS Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:10:45Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "Home Categories Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "NUM Series Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:07:37Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "HDREZKA": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:32:55Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "Torrent Styles": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "Navigation Bar": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "Продолжить просмотр": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "Онлайн Мод": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "Рейтинг КиноПоиск и IMDb": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "Настройка шапки": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "TraktTV": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "EasyTorrent": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "My Store": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:33:03Z"
+        "checked_at": "2026-12-07T15:35:39Z"
       },
       "Lampa Shield Ads": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "LGBT Unblock": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "KinoPub Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "KP Rating Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "TorrServer Switch Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:27:03Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       },
       "Lampa Sync Pro": {
         "status": "verified",
-        "checked_at": "2026-12-07T14:08:06Z"
+        "checked_at": "2026-12-07T15:35:32Z"
       }
     },
-    "last_checked_at": "2026-12-07T14:33:00Z",
+    "last_checked_at": "2026-12-07T15:35:37Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "9ef8a5550f09a5ff44899bb72c752ee0611c1c77",
@@ -1065,7 +1075,7 @@
         }
       ]
     },
-    "catalog_revision": 11,
-    "catalog_content_id": "df39f2e236813cd0a76530de370118613d3cda6cc7bec3e294efa1659b80ea2f"
+    "catalog_revision": 13,
+    "catalog_content_id": "52b9b8e4bdc07a5f2bb3b4555dd9f6659d54d0e9df9e622a3c214cd1b2726294"
   }
 }
