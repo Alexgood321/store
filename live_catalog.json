@@ -29,9 +29,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@aa33fd585477cf1d189f4a1b72cd85dfe887aab4/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@0251c23cfcf77d07de0f8185c8c9cf1cd015ba19/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.9"
+          "version": "1.7.10"
         },
         {
           "name": "Lampa Shield Ads",
@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.6.47"
+          "version": "3.6.48"
         },
         {
           "name": "KinoPub Pro",
@@ -124,9 +124,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@aa33fd585477cf1d189f4a1b72cd85dfe887aab4/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@0251c23cfcf77d07de0f8185c8c9cf1cd015ba19/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.9"
+          "version": "1.7.10"
         },
         {
           "name": "KinoPub Pro",
@@ -320,10 +320,10 @@
         "path": "rezka.js",
         "ref": "main",
         "owned": true,
-        "sha": "aa33fd585477cf1d189f4a1b72cd85dfe887aab4",
-        "version": "1.7.9",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@aa33fd585477cf1d189f4a1b72cd85dfe887aab4/rezka.js",
-        "published_at": "2026-12-07T12:43:57Z"
+        "sha": "0251c23cfcf77d07de0f8185c8c9cf1cd015ba19",
+        "version": "1.7.10",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@0251c23cfcf77d07de0f8185c8c9cf1cd015ba19/rezka.js",
+        "published_at": "2026-12-07T12:56:17Z"
       },
       "Torrent Styles": {
         "repo": "Alexgood321/store",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "91c50c90004bc2971fb98b34371fee2f96b5af49",
-        "version": "3.6.47",
+        "sha": "c579f0241ed39c15577f6bcbc7337c5b605e6d02",
+        "version": "3.6.48",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T12:45:45Z"
+        "published_at": "2026-12-07T12:58:07Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -656,6 +656,11 @@
           "sha": "aa33fd585477cf1d189f4a1b72cd85dfe887aab4",
           "version": "1.7.9",
           "published_at": "2026-12-07T12:43:57Z"
+        },
+        {
+          "sha": "0251c23cfcf77d07de0f8185c8c9cf1cd015ba19",
+          "version": "1.7.10",
+          "published_at": "2026-12-07T12:56:17Z"
         }
       ],
       "Torrent Styles": [
@@ -774,6 +779,11 @@
           "sha": "91c50c90004bc2971fb98b34371fee2f96b5af49",
           "version": "3.6.47",
           "published_at": "2026-12-07T12:45:45Z"
+        },
+        {
+          "sha": "c579f0241ed39c15577f6bcbc7337c5b605e6d02",
+          "version": "3.6.48",
+          "published_at": "2026-12-07T12:58:07Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -915,6 +925,6 @@
       ]
     },
     "auto_update_installed": false,
-    "last_checked_at": "2026-12-07T12:45:48Z"
+    "last_checked_at": "2026-12-07T12:58:11Z"
   }
 }
