@@ -45,14 +45,14 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.7.0"
+          "version": "3.7.1"
         },
         {
           "name": "KinoPub Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@ae3c3a7431eaee2df151c169703990b1699510bb/kinopub.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@1a201cf24a7867d7900eb962163a580fbb3015fe/kinopub.js",
           "descr": "ALPHA: нативный экран KinoPub, список серий, фильтры сезона, озвучки и качества, сохранение выбора, авторизация по коду устройства и опциональная кнопка после «Смотреть».",
-          "version": "0.1.2-alpha"
+          "version": "0.1.3-alpha"
         }
       ]
     },
@@ -109,9 +109,9 @@
         {
           "name": "KinoPub Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@ae3c3a7431eaee2df151c169703990b1699510bb/kinopub.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@1a201cf24a7867d7900eb962163a580fbb3015fe/kinopub.js",
           "descr": "ALPHA: нативный экран KinoPub, список серий, фильтры сезона, озвучки и качества, сохранение выбора, авторизация по коду устройства и опциональная кнопка после «Смотреть».",
-          "version": "0.1.2-alpha"
+          "version": "0.1.3-alpha"
         },
         {
           "name": "Онлайн Мод",
