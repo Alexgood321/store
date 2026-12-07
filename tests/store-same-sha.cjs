@@ -8,7 +8,7 @@ new vm.Script(runtime);
 const point=runtime.lastIndexOf('})();');
 assert.ok(point>0);
 const injected=runtime.slice(0,point)+
-  'window.__sameShaQA={set:function(data){LIVE_DATA=data;LIVE_META=data.meta.tracked;},'+
+  'window.__sameShaQA={set:function(data){LIVE_DATA=data;LIVE_META=data.meta.tracked;LAST_LIVE_URL=CONFIG.catalog+"?_test=1";},'+
   'safe:automaticUpgradeIsSafe,verified:verifiedSameVersionRevision,'+
   'plan:getSafeBatchPlan,text:versionText,skipped:skippedBatchText,'+
   'replace:replaceInstalled,owned:applyOwnedBatch,'+

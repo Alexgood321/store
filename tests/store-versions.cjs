@@ -11,8 +11,8 @@ const last = source.lastIndexOf(marker);
 assert.ok(last > 0);
 const instrumented = source.slice(0,last) +
   "window.__storeTests = {" +
-  "setMeta:function(value){LIVE_META=value;}," +
-  "setData:function(value){LIVE_DATA=value;LIVE_META=value.meta.tracked;}," +
+  "setMeta:function(value){LIVE_META=value;LIVE_DATA={meta:{tracked:value,last_checked_at:new Date().toISOString()}};LAST_LIVE_URL=CONFIG.catalog+'?_test=1';}," +
+  "setData:function(value){LIVE_DATA=value;LIVE_META=value.meta.tracked;value.meta.last_checked_at=new Date().toISOString();LAST_LIVE_URL=CONFIG.catalog+'?_test=1';}," +
   "setOverride:function(name,value){LIVE_OVERRIDES[name]=value;}," +
   "applyLiveOverrides:applyLiveOverrides," +
   "findInstalled:findInstalled,matchingInstalled:matchingInstalled," +

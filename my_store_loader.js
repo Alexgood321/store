@@ -12,7 +12,12 @@
   var LAST_GOOD_KEY = 'alexgood321_store_boot_last_good_v1';
   var PRIOR_GOOD_KEY = 'alexgood321_store_boot_prior_good_v1';
   var NEXT_RELEASE_KEY = 'alexgood321_store_boot_checked_release_v1';
-  var state = {loader_version:'1.1.2',status:'starting',sha:'',version:'',
+  var FAILED_RELEASE_KEY = 'alexgood321_store_boot_failed_release_v1';
+  var loaderSource='';
+  try {loaderSource=document.currentScript && document.currentScript.src || '';}catch(e){}
+  var loaderPin=loaderSource.match(/@([a-f0-9]{40})\//i) ||
+    loaderSource.match(/(?:raw\.githubusercontent\.com|rawcdn\.githack\.com)\/Alexgood321\/store\/([a-f0-9]{40})\//i);
+  var state = {loader_version:'1.2.0',loader_sha:loaderPin?loaderPin[1].toLowerCase():'',status:'starting',sha:'',version:'',
     source:'',checked_at:0,last_error:'',catalog_fresh:false,catalog_checked_at:'',
     available_sha:'',available_version:'',
     metrics:{started_at:Date.now(),catalog_ms:0,runtime_ms:0,boot_ms:0,fallback_attempts:0}};
@@ -45,18 +50,21 @@
   }
 
   function requestJSON(url, onSuccess, onFailure) {
-    var finished = false;
+    var finished = false, watchdog;
     function ok(body) {
       if (finished) return;
       finished = true;
+      if(typeof clearTimeout==='function') clearTimeout(watchdog);
       try {onSuccess(typeof body === 'string' ? JSON.parse(body) : body);}
       catch (error) {onFailure(error);}
     }
     function fail(error) {
       if (finished) return;
       finished = true;
+      if(typeof clearTimeout==='function') clearTimeout(watchdog);
       onFailure(error);
     }
+    watchdog=setTimeout(function(){fail('Metadata timeout');},9000);
     try {
       if (typeof Lampa !== 'undefined' && Lampa.Reguest) {
         var request = new Lampa.Reguest();
@@ -128,7 +136,9 @@
       if (!result.some(function (entry) {return entry.sha === sha;}))
         result.push({sha:sha,source:source});
     }
-    if (primary) add(primary.sha,primary.source);
+    var failed=storageGet(FAILED_RELEASE_KEY);
+    if (primary && !(failed && failed.sha===primary.sha && Date.now()>=failed.at &&
+      Date.now()-failed.at<60*60*1000)) add(primary.sha,primary.source);
     var stored = storageGet(LAST_GOOD_KEY);
     if (stored && stored.sha) add(stored.sha,'last-good');
     var prior = storageGet(PRIOR_GOOD_KEY);
@@ -151,6 +161,8 @@
     var previous = storageGet(LAST_GOOD_KEY);
     if (previous && isSHA(previous.sha) && previous.sha !== runtime.sha)
       storageSet(PRIOR_GOOD_KEY, previous);
+    var failed=storageGet(FAILED_RELEASE_KEY);
+    if(failed && failed.sha===runtime.sha)storageSet(FAILED_RELEASE_KEY,null);
     storageSet(LAST_GOOD_KEY, {sha:runtime.sha,version:runtime.version,
       initialized_at:Date.now()});
     console.log('[My Store bootstrap] Runtime ready ' + state.version +
@@ -186,16 +198,18 @@
     script.type = 'text/javascript';
     script.async = true;
     script.src = runtimeURL(candidate.sha,alternative);
-    var processed = false;
+    var processed = false, downloadWatchdog, readyWatchdog;
 
-    function nextCandidate(reason) {
+    function nextCandidate(reason,invalidRuntime) {
       if (processed || completed || run !== attemptID) return;
       processed = true;
+      if(typeof clearTimeout==='function'){clearTimeout(downloadWatchdog);clearTimeout(readyWatchdog);}
       state.last_error = String(reason || 'unknown loading error');
       try {if (script.parentNode) script.parentNode.removeChild(script);}
       catch (ignore) {}
       if (!alternative) loadCandidate(candidates,position,true);
       else {
+        if(invalidRuntime)storageSet(FAILED_RELEASE_KEY,{sha:candidate.sha,at:Date.now()});
         // A failed runtime must not block the previous known-good build.
         if (!window.__AlexgoodStoreRuntime || !window.__AlexgoodStoreRuntime.ready) {
           window.__alexgood321_personal_store_runtime_loaded = false;
@@ -208,15 +222,17 @@
     script.onerror = function () {nextCandidate('Cannot download ' + script.src);};
     script.onload = function () {
       if (completed || processed || run !== attemptID) return;
+      if(typeof clearTimeout==='function') clearTimeout(downloadWatchdog);
       var runtime = window.__AlexgoodStoreRuntime;
       if (!runtime || !runtime.version || runtime.sha !== candidate.sha) {
-        nextCandidate('Runtime did not report its expected build');
+        nextCandidate('Runtime did not report its expected build',true);
         return;
       }
       if (runtime.ready) return finishSuccess(runtime);
       // Lampa may still be starting up. The runtime will acknowledge readiness
       // through __AlexgoodStoreBootReady after it registers with Lampa.
       var elapsed = 0;
+      var readyStarted=Date.now();
       function checkReady() {
         if (completed || processed || run !== attemptID) return;
         var current = window.__AlexgoodStoreRuntime;
@@ -224,18 +240,19 @@
           finishSuccess(current);
           return;
         }
-        if (!window.appready || elapsed < 15000) {
+        if (Date.now()-readyStarted < 45000 && (!window.appready || elapsed < 15000)) {
           if (window.appready) elapsed += 500;
-          setTimeout(checkReady, 500);
-        } else nextCandidate('Runtime was evaluated but did not initialize');
+          readyWatchdog=setTimeout(checkReady, 500);
+        } else nextCandidate('Runtime was evaluated but did not initialize',true);
       }
-      setTimeout(checkReady, 500);
+      readyWatchdog=setTimeout(checkReady, 500);
     };
     var target = document.head || document.body;
     if (!target || typeof target.appendChild !== 'function') {
       nextCandidate('No script insertion target');
       return;
     }
+    downloadWatchdog=setTimeout(function(){nextCandidate('Runtime download timeout');},12000);
     try {target.appendChild(script);}
     catch (error) {nextCandidate(error);}
   }

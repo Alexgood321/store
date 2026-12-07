@@ -5,7 +5,7 @@
   var CONFIG = {
     id: 'alexgood321_personal_store',
     component: 'alexgood321_personal_store',
-    version: '3.6.49',
+    version: '3.7.0',
     name: 'Мои плагины',
     catalog: 'https://raw.githubusercontent.com/Alexgood321/store/main/live_catalog.json',
     fallback: 'https://cdn.jsdelivr.net/gh/Alexgood321/store@main/live_catalog.json',
@@ -13,14 +13,16 @@
   };
 
   if (window.__alexgood321_personal_store_runtime_loaded) return;
-  window.__alexgood321_personal_store_runtime_loaded = true;
 
   var runtimeScript = '';
   try { runtimeScript = document.currentScript && document.currentScript.src || ''; }
   catch (e) {}
   var runtimeSHA = (runtimeScript.match(/@([a-f0-9]{40})\//i) ||
-    runtimeScript.match(/raw\.githubusercontent\.com\/Alexgood321\/store\/([a-f0-9]{40})\//i) || [])[1] || '';
+    runtimeScript.match(/(?:raw\.githubusercontent\.com|rawcdn\.githack\.com)\/Alexgood321\/store\/([a-f0-9]{40})\//i) || [])[1] || '';
   var pendingBuild = window.__AlexgoodStoreBootCandidate || {};
+  // Reject a late script belonging to a loader attempt that has been superseded.
+  if(runtimeSHA && pendingBuild.sha && runtimeSHA.toLowerCase()!==String(pendingBuild.sha).toLowerCase()) return;
+  window.__alexgood321_personal_store_runtime_loaded = true;
   if (!runtimeSHA && /^[a-f0-9]{40}$/i.test(pendingBuild.sha || ''))
     runtimeSHA = pendingBuild.sha;
   window.__AlexgoodStoreRuntime = {
@@ -144,6 +146,22 @@
   var LIVE_CACHE_MS = 30000;
   var CATALOG_REQUEST_TIMEOUT_MS = 8000;
   var LIVE_OVERRIDES = {};
+  var catalogRequestSerial=0, acceptedRequestSerial=0;
+  var CATALOG_FLOOR_KEY='alexgood321_catalog_revision_floor_v1';
+  function validRevision(value){return typeof value==='number' && isFinite(value) && value>=1 && Math.floor(value)===value && value<=9007199254740991;}
+  function catalogRevisionFloor(){
+    try {
+      var saved=Lampa.Storage && Lampa.Storage.get(CATALOG_FLOOR_KEY,0);
+      if(validRevision(saved))return {revision:saved,id:''};
+      if(saved && validRevision(saved.revision))return {revision:saved.revision,id:String(saved.id||'')};
+    }catch(e){}
+    return {revision:0,id:''};
+  }
+  function rememberCatalogRevision(value,id){
+    var floor=catalogRevisionFloor();
+    if(!validRevision(value)||value<floor.revision || value===floor.revision && floor.id)return;
+    try{if(Lampa.Storage)Lampa.Storage.set(CATALOG_FLOOR_KEY,{revision:value,id:id});}catch(e){}
+  }
   var UPDATE_BACKUP_KEY = 'alexgood321_store_update_backup';
   var AUTO_KEY = 'alexgood321_store_auto_update';
   // Device-local opt-in; the button is never enabled automatically.
@@ -188,7 +206,7 @@
       STORE_PERF.catalog_cache_hits++;
       return callback(LAST_LIVE_URL, []);
     }
-    var completed = false;
+    var completed = false, requestSerial=++catalogRequestSerial;
     function finish(url, applied) {
       if (completed) return;
       completed = true;
@@ -201,8 +219,48 @@
       // already accepted from another request in this session.
       var previousStamp = LIVE_DATA && LIVE_DATA.meta && Date.parse(LIVE_DATA.meta.last_checked_at);
       var incomingStamp = Date.parse(data.meta.last_checked_at);
+      if(!isFinite(incomingStamp) || incomingStamp>Date.now()+5*60*1000)return false;
       if (isFinite(previousStamp) && (!isFinite(incomingStamp) || incomingStamp < previousStamp))
         return false;
+      // Content revision is independent of the verification heartbeat.
+      var previousRevision = LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.catalog_revision;
+      var incomingRevision = data.meta.catalog_revision;
+      var savedFloor=catalogRevisionFloor();
+      var revisionFloor=Math.max(validRevision(previousRevision)?previousRevision:0,savedFloor.revision);
+      if(revisionFloor && (!validRevision(incomingRevision) || incomingRevision<revisionFloor))return false;
+      if(validRevision(incomingRevision)){
+        var incomingID=String(data.meta.catalog_content_id||'');
+        if(!/^[a-f0-9]{64}$/.test(incomingID))return false;
+        if(savedFloor.revision===incomingRevision && savedFloor.id && savedFloor.id!==incomingID)return false;
+        if(previousRevision===incomingRevision && LIVE_DATA.meta.catalog_content_id &&
+            LIVE_DATA.meta.catalog_content_id!==incomingID)return false;
+        var entries=data.meta.tracked;
+        for(var name in entries){
+          if(!Object.prototype.hasOwnProperty.call(entries,name))continue;
+          var entry=entries[name];
+          if(!entry || !/^[a-f0-9]{40}$/.test(String(entry.sha||'')) ||
+              typeof entry.link!=='string' || typeof entry.version!=='string' ||
+              !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(String(entry.repo||'')) ||
+              !/^[A-Za-z0-9_./-]+\.js$/.test(String(entry.path||'')) || entry.path.indexOf('..')!==-1)return false;
+          if(entry.owned && entry.link!=='https://cdn.jsdelivr.net/gh/'+entry.repo+'@'+entry.sha+'/'+entry.path)return false;
+        }
+      }
+      if (LIVE_DATA && LIVE_DATA.meta) {
+        var oldEntries = LIVE_META || {}, nextEntries = data.meta.tracked;
+        for (var n in oldEntries) {
+          if (!Object.prototype.hasOwnProperty.call(oldEntries,n) || !nextEntries[n]) continue;
+          var oldEntry = oldEntries[n], nextEntry = nextEntries[n];
+          if(oldEntry.repo!==nextEntry.repo || oldEntry.path!==nextEntry.path)continue;
+          if(isVersionNewer(nextEntry.version,oldEntry.version) ||
+              oldEntry.published_at && nextEntry.published_at && nextEntry.published_at<oldEntry.published_at)return false;
+          if(incomingRevision===previousRevision && incomingStamp===previousStamp &&
+              oldEntry.sha!==nextEntry.sha && oldEntry.version===nextEntry.version &&
+              (!oldEntry.published_at || !nextEntry.published_at || nextEntry.published_at<=oldEntry.published_at))return false;
+        }
+      }
+      if(requestSerial<acceptedRequestSerial && incomingStamp<=previousStamp) return false;
+      acceptedRequestSerial=requestSerial;
+      if(i===0)rememberCatalogRevision(incomingRevision,String(data.meta.catalog_content_id||''));
       LIVE_DATA = data;
       LAST_LIVE_URL = url;
       lastLiveLoadAt = Date.now();
@@ -238,12 +296,12 @@
       } catch (error) {console.warn('[My Store] Catalog diagnostics:',error);}
       // Never silently apply a stale CDN fallback or unverified catalog.
       var autoApplied = [];
-      if (i === 0 && catalogIsFresh() && !suppressAutomatic) {
+      if (i === 0 && catalogHasFreshEntries() && !suppressAutomatic) {
         try {autoApplied = updateInstalledAutomatically(Boolean(quietAutoUpdate));}
         catch (error) {console.warn('[My Store] Catalog automatic update:',error);}
       }
       if (autoApplied.length) headerBatchPendingRestart=true;
-      try {if (skinRoot) refreshSkin();}
+      try {if (skinRoot) refreshSkin();refreshOpenUpdateRows();refreshHeaderBatchBadge();}
       catch (error) {console.warn('[My Store] Catalog skin:',error);}
       finish(url, autoApplied);
       return true;
@@ -262,11 +320,11 @@
         return;
       }
     }
-    if (!Lampa.Reguest) return finish(CONFIG.emergency, []);
+    if (!Lampa.Reguest) { if(requestSerial>=acceptedRequestSerial) LAST_LIVE_URL=''; return finish(CONFIG.emergency, []); }
     var URLs = [CONFIG.catalog, CONFIG.fallback];
     function attempt(i) {
       if (completed) return;
-      if (i >= URLs.length) return finish(CONFIG.emergency, []);
+      if (i >= URLs.length) { if(requestSerial>=acceptedRequestSerial) LAST_LIVE_URL=''; return finish(CONFIG.emergency, []); }
       if (i > 0) STORE_PERF.catalog_fallbacks++;
       var url = URLs[i] + '?_v=' + Date.now();
       var started = Date.now();
@@ -278,7 +336,7 @@
         if (typeof clearTimeout === 'function') clearTimeout(timer);
         STORE_PERF.catalog_request_ms += Date.now() - started;
         try {
-          if (data && accept(data, url, i)) return;
+          if (data && accept(typeof data==='string'?JSON.parse(data):data, url, i)) return;
         } catch (error) {
           console.warn('[My Store] Catalog request:',error);
           if (completed) return;
@@ -325,7 +383,7 @@
       var isOwnStore = name === 'My Store' &&
         /^alexgood321\/store\/(?:my_store_loader|my_store_live|my_store_v\d+(?:_\d+)*|my_store|alex_store|store)\.js$/.test(identity);
       return Boolean((meta && normalized(item.url) === normalized(meta.link)) ||
-        (key && identity === key) || item.name === name || isOwnStore);
+        (key && identity === key) || isOwnStore);
     });
   }
 
@@ -339,7 +397,7 @@
       var candidate = matches[i];
       if (candidate.status === 0 || candidate.status === '0' || candidate.status === false) continue;
       if (!firstActive) firstActive = candidate;
-      if (meta && normalized(candidate.url) !== normalized(meta.link)) return candidate;
+      if (meta && candidate.url !== meta.link) return candidate;
     }
     return firstActive || matches[0];
   }
@@ -353,7 +411,7 @@
     var states = window.__AlexgoodPluginRuntime;
     var running = key && states && states[key];
     if (running && running.ready === true &&
-        /^\d+(?:\.\d+){1,3}$/.test(String(running.version || '')))
+        semanticVersion(running.version))
       return String(running.version);
     if (name === 'My Store' && window.__AlexgoodStoreRuntime &&
         window.__AlexgoodStoreRuntime.ready)
@@ -374,7 +432,7 @@
           }
         }
       } else rezka = records.rezka_online;
-      if (rezka && /^\d+(?:\.\d+){1,3}$/.test(String(rezka.version || '')))
+      if (rezka && semanticVersion(rezka.version))
         return String(rezka.version);
     }
     return '';
@@ -388,6 +446,8 @@
   }
 
   function isUpdateAvailable(name) {
+    // Runtime and loader are separate artifacts; their SHA values are not interchangeable.
+    if(name==='My Store')return false;
     var meta = LIVE_META[name];
     if (!meta || !meta.link || !meta.sha) return false;
     var item = findInstalled(name, meta);
@@ -417,51 +477,133 @@
     else console.log('[My Store] ' + message);
   }
 
-  function replaceInstalled(name, quiet) {
-    var meta = LIVE_META[name];
-    if (!meta || !Lampa.Plugins || !Lampa.Plugins.save) return false;
-    var item = findInstalled(name, meta);
-    if (!item || item.url === meta.link || !isUpdateAvailable(name) ||
-        !automaticUpgradeIsSafe(name,meta)) return false;
-    var old = item.url;
+  // All mutations share a fresh-primary gate. The latest accepted snapshot
+  // is not proof of network availability after a failed forced refresh.
+  var UPDATE_HOLD_KEY = 'alexgood321_update_holds_v1';
+  var UPDATE_TRANSACTION_KEY = 'alexgood321_update_transaction_v1';
+  var updateWriteBusy = false;
+  function recoveryPending() {
+    try {return Boolean(Lampa.Storage && Lampa.Storage.get(UPDATE_TRANSACTION_KEY,null));}
+    catch(e){return true;}
+  }
+  function releaseIsFresh(name) {
+    var verification=LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.verification;
+    if(!verification)return catalogIsFresh();
+    var check=verification[name];
+    if(!check || check.status!=='verified')return false;
+    var stamp=Date.parse(check.checked_at||'');
+    return isFinite(stamp)&&Date.now()+5*60*1000>=stamp&&Date.now()-stamp<=12*60*60*1000;
+  }
+  function catalogHasFreshEntries(){
+    if(!LIVE_DATA || !LIVE_DATA.meta)return false;
+    if(!LIVE_DATA.meta.verification)return catalogIsFresh();
+    return Object.keys(LIVE_META).some(releaseIsFresh);
+  }
+  function canWriteUpdates(name) {
+    return Boolean(Lampa.Storage && LAST_LIVE_URL &&
+      LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') === 0 && (name?releaseIsFresh(name):catalogHasFreshEntries()) &&
+      !updateWriteBusy && !recoveryPending());
+  }
+  function heldRelease(name, sha) {
+    try {var holds=Lampa.Storage.get(UPDATE_HOLD_KEY,{}) || {}; return holds[name]===sha;}
+    catch(e) {return true;}
+  }
+  function setReleaseHold(name, sha) {
+    var holds=Lampa.Storage.get(UPDATE_HOLD_KEY,{}) || {};
+    var copy={}; Object.keys(holds).forEach(function(k){copy[k]=holds[k];});
+    if (sha) copy[name]=sha; else delete copy[name];
+    Lampa.Storage.set(UPDATE_HOLD_KEY,copy);
+  }
+  function writeLinks(entries, backupKey, backup, rollback) {
+    if (!entries.length || updateWriteBusy || recoveryPending() || !Lampa.Storage ||
+        !Lampa.Plugins || typeof Lampa.Plugins.save !== 'function') return false;
+    updateWriteBusy=true;
+    var prepared=false, mutated=false, previousBackup=null;
     try {
-      item.url = meta.link;
-      Lampa.Plugins.save();
-      if (Lampa.Storage) Lampa.Storage.set(UPDATE_BACKUP_KEY, {
-        name: name, oldUrl: old, newUrl: meta.link
-      });
-      historyAdd('link_updated', name, old, meta.link);
-      deviceSet({last_update_at:Date.now()});
-      if (!quiet) notice('Ссылка ' + name + ' обновлена. Перезапустите Lampa.');
+      if(backupKey)previousBackup=Lampa.Storage.get(backupKey,null);
+      // Preserve the exact old and new URLs before any mutation.
+      Lampa.Storage.set(UPDATE_TRANSACTION_KEY,{at:Date.now(),items:entries.map(function(e){
+        return {name:e.name,from:e.from,to:e.to};
+      })});
+      prepared=true;
+      if (!Lampa.Storage.get(UPDATE_TRANSACTION_KEY,null)) throw Error('Journal write not observable');
+      if (backupKey) {
+        Lampa.Storage.set(backupKey,backup);
+        if (JSON.stringify(Lampa.Storage.get(backupKey,null))!==JSON.stringify(backup)) throw Error('Backup write not observable');
+      }
+      mutated=true;
+      for(var i=0;i<entries.length;i++) entries[i].item.url=entries[i].to;
+      if(Lampa.Plugins.save()===false) throw Error('Plugin save rejected');
+      var list=Lampa.Plugins.get() || [];
+      if (entries.some(function(e){return !list.some(function(item){return item && item.url===e.to;});}))
+        throw Error('Saved link not observable');
+      Lampa.Storage.set(UPDATE_TRANSACTION_KEY,null);
       return true;
-    } catch (error) {
-      item.url = old;
-      console.warn('[My Store] Update failed:', error);
+    } catch(error) {
+      if(mutated) {
+        entries.forEach(function(e){e.item.url=e.from;});
+        try {if(Lampa.Plugins.save()===false)throw Error('Recovery save rejected');if(backupKey)Lampa.Storage.set(backupKey,previousBackup);Lampa.Storage.set(UPDATE_TRANSACTION_KEY,null);}
+        catch(restoreError) {console.warn('[My Store] Recovery required:',restoreError);}
+      } else if(prepared) {
+        try {Lampa.Storage.set(UPDATE_TRANSACTION_KEY,null);}catch(ignored){}
+      }
+      console.warn('[My Store] Link transaction failed:',error);
       return false;
-    }
+    } finally {updateWriteBusy=false;}
+  }
+  // A crash between journal creation and commit is recovered conservatively:
+  // never guess which duplicate or independently changed plugin to modify.
+  function recoverLinkTransaction() {
+    if(!Lampa.Storage || !Lampa.Plugins || !Lampa.Plugins.get || !Lampa.Plugins.save) return;
+    try {
+      var journal=Lampa.Storage.get(UPDATE_TRANSACTION_KEY,null);
+      if(!journal) return;
+      if(!Array.isArray(journal.items) || !journal.items.length) return;
+      var list=Lampa.Plugins.get()||[], restore=[];
+      for(var i=0;i<journal.items.length;i++){
+        var entry=journal.items[i],matches=list.filter(function(e){return e && (e.url===entry.from || e.url===entry.to);});
+        if(matches.length!==1) return; // leave journal and inhibit further writes
+        if(matches[0].url===entry.to) restore.push({item:matches[0],entry:entry});
+      }
+      restore.forEach(function(r){r.item.url=r.entry.from;});
+      if(restore.length && Lampa.Plugins.save()===false) throw Error('Recovery save rejected');
+      Lampa.Storage.set(UPDATE_TRANSACTION_KEY,null);
+    }catch(error){console.warn('[My Store] Link recovery pending:',error);}
+  }
+  function recordUpdate(name,from,to,event) {
+    try {historyAdd(event || 'link_updated',name,from,to);deviceSet({last_update_at:Date.now()});}
+    catch(e) {console.warn('[My Store] Update diagnostics:',e);}
+  }
+  function replaceInstalled(name, quiet) {
+    var meta=LIVE_META[name], item=meta && findInstalled(name,meta);
+    if (!canWriteUpdates(name) || !item || item.url===meta.link ||
+        !isUpdateAvailable(name) || !automaticUpgradeIsSafe(name,meta)) return false;
+    var old=item.url;
+    if (!writeLinks([{name:name,item:item,from:old,to:meta.link}],UPDATE_BACKUP_KEY,
+        {name:name,oldUrl:old,newUrl:meta.link})) return false;
+    recordUpdate(name,old,meta.link);
+    if (!quiet) notice('Ссылка '+name+' обновлена. Перезапустите Lampa.');
+    return true;
   }
 
   function rollbackUpdate() {
-    if (!Lampa.Storage || !Lampa.Plugins || !Lampa.Plugins.save) return false;
-    var item = Lampa.Storage.get(UPDATE_BACKUP_KEY, null);
-    if (!item || !item.oldUrl || !item.newUrl) return false;
-    var found = findInstalled(item.name, {link:item.newUrl});
-    if (!found || found.url !== item.newUrl) return false;
-    found.url = item.oldUrl;
-    Lampa.Plugins.save();
-    historyAdd('rollback',item.name,item.newUrl,item.oldUrl);
-    Lampa.Storage.set(UPDATE_BACKUP_KEY, null);
+    if (!Lampa.Storage || !Lampa.Plugins || !Lampa.Plugins.get) return false;
+    var backup=Lampa.Storage.get(UPDATE_BACKUP_KEY,null);
+    if (!backup || !backup.oldUrl || !backup.newUrl) return false;
+    var matches=(Lampa.Plugins.get() || []).filter(function(e){return e && e.url===backup.newUrl;});
+    if(matches.length!==1) return false;
+    var pin=String(backup.newUrl).match(/@([a-f0-9]{40})\//i);
+    try {if(pin) setReleaseHold(backup.name,pin[1].toLowerCase());}catch(e){return false;}
+    if(!writeLinks([{name:backup.name,item:matches[0],from:backup.newUrl,to:backup.oldUrl}])) return false;
+    try {Lampa.Storage.set(UPDATE_BACKUP_KEY,null);}catch(e){}
+    recordUpdate(backup.name,backup.newUrl,backup.oldUrl,'rollback');
     notice('Предыдущая ссылка восстановлена. Перезапустите Lampa.');
     return true;
   }
 
-  // A source commit can change without a version bump. Accept the next SHA
-  // only when the central, ordered revision history proves this is a forward
-  // move between two commits declaring the SAME semantic version. Never
-  // treat an arbitrary SHA mismatch as a safe upgrade or downgrade.
   function verifiedSameVersionRevision(name, url, meta, version) {
     if (!meta || !meta.repo || !meta.path || !meta.sha ||
-        !/^\d+(?:\.\d+){1,3}$/.test(String(version || '')) ||
+        !semanticVersion(version) ||
         version !== meta.version ||
         installedGithubKey(url) !== (meta.repo + '/' + meta.path).toLowerCase())
       return false;
@@ -483,11 +625,19 @@
     return oldMatches === 1 && oldIndex >= 0 && newIndex > oldIndex;
   }
 
+  function uniqueWritableTarget(name,meta) {
+    var matches=matchingInstalled(name,meta);
+    var active=matches.filter(function(e){return e.status!==0 && e.status!=='0' && e.status!==false;});
+    if(active.length!==1) return false;
+    return !matches.some(function(e){return e!==active[0] && e.url===meta.link;});
+  }
   function automaticUpgradeIsSafe(name, meta) {
     var item = findInstalled(name, meta);
-    if (!item || !item.url) return false;
+    if (!item || !item.url || !uniqueWritableTarget(name,meta)) return false;
     var current = installedVersion(item.url, meta);
     var running = runningVersion(name);
+    var targetSemver=semanticVersion(meta.version),localSemver=semanticVersion(current||running);
+    if(targetSemver && targetSemver.pre && (!localSemver || !localSemver.pre))return false;
     // Never downgrade even when @main serves older cached source to Lampa.
     if (isVersionNewer(meta.version, current) ||
         isVersionNewer(meta.version, running)) return false;
@@ -495,7 +645,7 @@
       (!/@[a-f0-9]{7,40}\//i.test(String(item.url)) &&
        installedGithubKey(item.url) ===
          (meta.repo + '/' + meta.path).toLowerCase() &&
-       /^\d+(?:\.\d+){1,3}$/.test(String(current || '')) &&
+       semanticVersion(current) &&
        isVersionNewer(running, meta.version)) ||
       verifiedSameVersionRevision(name, item.url, meta, current);
   }
@@ -503,8 +653,8 @@
   // Explicit recovery for a recognized floating URL whose actual JS version
   // cannot be verified. The user chooses this action; auto-update never does.
   function canPinVerifiedRelease(name, meta) {
-    if (!meta || !meta.sha || !meta.link || !meta.repo || !meta.path ||
-        !catalogIsKnownGood()) return false;
+    if (name==='My Store' || !meta || !meta.sha || !meta.link || !meta.repo || !meta.path ||
+        !catalogIsKnownGood() || !uniqueWritableTarget(name,meta)) return false;
     var item = findInstalled(name, meta);
     if (!item || !item.url || item.url === meta.link ||
         item.status === 0 || item.status === '0' || item.status === false) return false;
@@ -514,35 +664,25 @@
     var current = installedVersion(item.url, meta);
     var running = runningVersion(name);
     if (running === meta.version) return false;
+    var targetSemver=semanticVersion(meta.version),localSemver=semanticVersion(current||running);
+    if(targetSemver && targetSemver.pre && (!localSemver || !localSemver.pre))return false;
     return !isVersionNewer(meta.version, current) &&
       !isVersionNewer(meta.version, running);
   }
 
   function pinVerifiedRelease(name) {
-    var meta = LIVE_META[name];
-    if (!canPinVerifiedRelease(name, meta) ||
-        !Lampa.Plugins || typeof Lampa.Plugins.save !== 'function') return false;
-    var item = findInstalled(name, meta), old = item.url;
-    try {
-      item.url = meta.link;
-      Lampa.Plugins.save();
-      if (Lampa.Storage) Lampa.Storage.set(UPDATE_BACKUP_KEY, {
-        name:name, oldUrl:old, newUrl:meta.link
-      });
-      historyAdd('verified_manual_pin', name, old, meta.link);
-      deviceSet({last_update_at:Date.now()});
-      notice('Закреплена версия ' + name + ' ' + meta.version +
-        '. Перезапустите Lampa. Предыдущую ссылку можно восстановить.');
-      return true;
-    } catch (error) {
-      item.url = old;
-      console.warn('[My Store] Verified manual pin failed:', error);
-      return false;
-    }
+    var meta=LIVE_META[name];
+    if(!canWriteUpdates(name) || !canPinVerifiedRelease(name,meta)) return false;
+    var item=findInstalled(name,meta), old=item.url;
+    if(!writeLinks([{name:name,item:item,from:old,to:meta.link}],UPDATE_BACKUP_KEY,
+        {name:name,oldUrl:old,newUrl:meta.link})) return false;
+    recordUpdate(name,old,meta.link,'verified_manual_pin');
+    notice('Закреплена версия '+name+' '+meta.version+'. Перезапустите Lampa.');
+    return true;
   }
 
   function updateInstalledAutomatically(quiet) {
-    if (!Lampa.Storage) return [];
+    if (!canWriteUpdates() || isPlayerOpened() || typeof document!=='undefined' && document.hidden) return [];
     var allEnabled = Lampa.Storage.get(AUTO_KEY, false);
     var ownedEnabled = Lampa.Storage.get(AUTO_OWN_KEY, false);
     if (!allEnabled && !ownedEnabled) return [];
@@ -550,7 +690,7 @@
     for (var name in LIVE_META) {
       if (Object.prototype.hasOwnProperty.call(LIVE_META,name) &&
           (allEnabled || (ownedEnabled && LIVE_META[name].owned)) &&
-          isUpdateAvailable(name) && automaticUpgradeIsSafe(name, LIVE_META[name]) &&
+          !heldRelease(name,LIVE_META[name].sha) && isUpdateAvailable(name) && automaticUpgradeIsSafe(name, LIVE_META[name]) &&
           replaceInstalled(name,quiet)) changed.push(name);
     }
     if (changed.length && !quiet)
@@ -576,9 +716,9 @@
     var available = [];
     var manualPinCandidates = [];
     var unknown = 0;
-    var pending = [];
+    var pending = [], blocked=[];
     function report(message) {
-      notice(message + (pending.length ? ' Ожидают перезапуска Lampa: ' + pending.slice(0,4).join(', ') + '.' : ''));
+      notice(message + (pending.length ? ' Ожидают перезапуска Lampa: ' + pending.slice(0,4).join(', ') + '.' : '') + (blocked.length?' Найдены, но установка пока не подтверждена: '+blocked.slice(0,4).join(', ')+'.':''));
     }
     for (var name in LIVE_META) {
       if (!Object.prototype.hasOwnProperty.call(LIVE_META,name)) continue;
@@ -588,16 +728,18 @@
 
       // If auto-update just replaced the URL, it must still be included
       // in the report even though it is no longer considered outdated.
-      if (appliedLookup[name] || isUpdateAvailable(name)) {
+      var state=updateState(name);
+      if (appliedLookup[name] || state && (state.outdated && state.canUpdate || state.canLoaderUpdate)) {
         available.push(name + ' ' + (info.version || ('rev-' + info.sha.slice(0,8))));
-      } else if (pluginNeedsActivation(name,info,current)) {
+      } else if(state && state.outdated && !state.canPin) {
+        blocked.push(name+' '+info.version);
+      } else if (state && state.canRestart) {
         pending.push(name + ' ' + info.version);
-      } else if (canPinVerifiedRelease(name, info)) {
+      } else if (state && state.canPin) {
         manualPinCandidates.push(name);
       } else {
         var pinned = /@[a-f0-9]{7,40}\//i.test(String(current.url || ''));
-        if (!pinned && isVersionNewer('0.0', info.version) &&
-            !cachedSourceVersion(current.url)) unknown++;
+        if(state && (state.unconfirmed||state.checking) || !pinned && isVersionNewer('0.0',info.version) && !cachedSourceVersion(current.url)) unknown++;
       }
     }
 
@@ -617,6 +759,8 @@
       report('В каталоге есть проверенные сборки, но запуск не подтверждён: ' +
         manualPinCandidates.slice(0,3).join(', ') +
         '. Откройте «Обновления плагинов» для ручного закрепления.');
+    } else if (blocked.length) {
+      report('Требуется проверка установленных сборок.');
     } else if (unknown) {
       report('Каталог проверен. Версии ' + unknown +
         ' плагинов не удалось определить; результат неполный.');
@@ -746,6 +890,52 @@
     return count;
   }
 
+  var openUpdateRows=[];
+  function updateState(name) {
+    var info=LIVE_META[name],installed=info && findInstalled(name,info);
+    if(!installed) return null;
+    var active=installed.status!==0 && installed.status!=='0' && installed.status!==false;
+    var saved=installedVersion(String(installed.url),info),running=runningVersion(name);
+    var ahead=isVersionNewer(info.version,saved)||isVersionNewer(info.version,running);
+    var outdated=active && !ahead && isUpdateAvailable(name);
+    var eligible=outdated && automaticUpgradeIsSafe(name,info);
+    var canUpdate=eligible && canWriteUpdates(name);
+    var canPin=active && !canUpdate && canWriteUpdates(name) && canPinVerifiedRelease(name,info);
+    var loaderCandidate=name==='My Store'?loaderUpdateTarget():null;
+    var canLoaderUpdate=Boolean(active && loaderCandidate && canWriteUpdates(name));
+    var canRestart=active && !canUpdate && !canPin && !canLoaderUpdate &&
+      (pluginNeedsActivation(name,info,installed) || name==='My Store' && (needsCoreReload()||loaderNeedsRestart()));
+    var unconfirmed=active && !outdated && !canPin && !canRestart && info.owned && !running && installed.url===info.link;
+    var hint=versionDisplayState(name,saved||'',info.version||'',outdated);
+    if(!active) hint.hint='Плагин отключён.';
+    else if(ahead)hint.hint='Локальная версия новее каталога. Автооткат запрещён.';
+    else if(canLoaderUpdate)hint.hint='Доступен загрузчик '+loaderCandidate.version+'. Закрепить по SHA без очистки кэша.';
+    else if(canRestart)hint.hint='Ссылка обновлена. Для применения нужен перезапуск Lampa.';
+    else if(canPin)hint.hint='Можно вручную закрепить проверенный SHA.';
+    else if(outdated && !canUpdate)hint.hint=saved===null?'Новая сборка найдена; проверяется установленный JS.':
+      !canWriteUpdates(name)?'Новая сборка найдена; установка отложена: каталог или запись не подтверждены.':
+      !uniqueWritableTarget(name,info)?'Новая сборка найдена; неоднозначная установка (дубликаты).':
+      'Новая сборка найдена; версия или направление SHA не подтверждены.';
+    else if(unconfirmed)hint.hint=name==='SURS Pro'?'Ссылка сохранена, запуск SURS не подтверждён.':'Ссылка актуальна, выполнение JS не подтверждено.';
+    if(heldRelease(name,info.sha))hint.hint+=' Автоустановка отменённого SHA приостановлена.';
+    var copies=matchingInstalled(name,info).length;
+    if(copies>1)hint.hint+=' Установлено копий: '+copies+'.';
+    return {title:name,name:name,subtitle:hint.hint+runtimeSuffix(name,saved||''),canUpdate:canUpdate,canPin:canPin,
+      canRestart:canRestart,canLoaderUpdate:canLoaderUpdate,unconfirmedSurs:unconfirmed,unsafeUpdate:outdated&&!canUpdate&&!canPin,
+      outdated:outdated,eligible:eligible,checking:saved===null,unconfirmed:unconfirmed,ahead:ahead,versionDisplay:hint};
+  }
+  function refreshOpenUpdateRows() {
+    openUpdateRows=openUpdateRows.filter(function(entry){
+      var node=entry.item && entry.item[0];
+      if(node && document.documentElement && document.documentElement.contains &&
+          !document.documentElement.contains(node))return false;
+      var next=updateState(entry.row.name);
+      if(!next)return false;
+      Object.keys(next).forEach(function(k){entry.row[k]=next[k];});
+      if(entry.item)decorateUpdateVersionRow(entry.item,entry.row);
+      return true;
+    });
+  }
   function showUpdateCenter(forceRefresh, reportResult, reopenAfterCheck) {
     loadLive(function (resolvedUrl, autoApplied) {
       if (reportResult) {
@@ -753,7 +943,7 @@
           notice('Не удалось получить каталог обновлений.');
         } else if (resolvedUrl.indexOf(CONFIG.catalog + '?') !== 0) {
           notice('Основной каталог недоступен. Резервная копия может быть устаревшей.');
-        } else if (!catalogIsFresh()) {
+        } else if (!catalogHasFreshEntries()) {
           notice('Каталог обновлений устарел: центральная синхронизация не подтверждена.');
         } else {
           notifyGitHubCheck(autoApplied,0);
@@ -764,57 +954,19 @@
       if (!Lampa.Select || typeof Lampa.Select.show !== 'function') {
         return notice('Меню обновлений недоступно');
       }
-      var rows = [];
-      var count = 0;
-      for (var name in LIVE_META) {
-        if (!Object.prototype.hasOwnProperty.call(LIVE_META, name)) continue;
-        var info = LIVE_META[name], installed = findInstalled(name, info);
-        if (!installed) continue;
-        var outdated = isUpdateAvailable(name);
-        var canUpdate = outdated && automaticUpgradeIsSafe(name,info);
-        var canPin = !canUpdate && canPinVerifiedRelease(name,info);
-        var canRestart = !canUpdate && !canPin &&
-          pluginNeedsActivation(name,info,installed);
-        var unconfirmedSurs = !canUpdate && !canPin && !canRestart &&
-          name === 'SURS Pro' && installed.url === info.link &&
-          installed.status !== 0 && installed.status !== '0' &&
-          installed.status !== false && !runningVersion(name);
-        if (canUpdate || canPin || canRestart || unconfirmedSurs) count++;
-        var floating = /@(main|master|dev|latest)\//i.test(String(installed.url));
-        var currentVersion = installedVersion(String(installed.url), info);
-        var currentLabel = currentVersion === null ? 'проверяется' : (currentVersion || 'не определена');
-        var details = canUpdate ?
-          'Сохранённая ссылка: ' + currentLabel + ' · Доступна: ' + info.version + ' · обновить ссылку' :
-          canPin ? 'Источник @main: версия запуска не подтверждена · ' +
-            'закрепить проверенную сборку ' + info.version + ' (вручную)' :
-          canRestart ? 'Ссылка уже обновлена до ' + info.version +
-            ' · Запущена старая версия · применить: перезапустить Lampa' :
-          unconfirmedSurs ? 'Ссылка ' + info.version +
-            ' сохранена · запуск SURS не подтверждён · проверить диагностику' :
-          outdated ? 'Сохранённая ссылка: ' + currentLabel +
-            ' · Обновление заблокировано: версия или SHA не подтверждены' :
-          floating && currentVersion === null ?
-            'Проверяется версия JS · после обновления ветки нужен перезапуск' :
-            'Сохранённая ссылка: ' + currentLabel + ' · В каталоге: ' + info.version;
-        details += runtimeSuffix(name, currentVersion || '');
-        var countCopies = matchingInstalled(name, info).length;
-        if (countCopies > 1) details += ' · Установлено копий: ' + countCopies;
-        var versionDisplay = versionDisplayState(name,currentVersion || '',
-          info.version || '',canUpdate);
-        if (canPin)
-          versionDisplay.hint = 'Можно вручную закрепить официальный SHA. Автоматическая замена без проверки запрещена; предыдущая ссылка сохраняется для отката.';
-        else if (canRestart)
-          versionDisplay.hint = 'Новый файл уже выбран, но текущая Lampa выполняет старый JS. Нужен перезапуск, повторная установка не требуется.';
-        else if (unconfirmedSurs)
-          versionDisplay.hint = 'Ссылка на новую сборку сохранена, но запуск SURS не подтверждён. Проверьте диагностику; если JS не запустился, смена ссылки не поможет.';
-        else if (outdated && !canUpdate)
-          versionDisplay.hint = 'Обновление заблокировано: установленная версия или направление SHA не подтверждены.';
-        if (countCopies > 1)
-          versionDisplay.hint += ' Установлено копий: ' + countCopies + '.';
-        rows.push({title:name,subtitle:details,name:name,canUpdate:canUpdate,
-          canPin:canPin,canRestart:canRestart,unconfirmedSurs:unconfirmedSurs,
-          unsafeUpdate:outdated && !canUpdate && !canPin,
-          versionDisplay:versionDisplay,onDraw:decorateUpdateVersionRow});
+      var rows=[],count=0;
+      openUpdateRows=[];
+      for(var name in LIVE_META){
+        if(!Object.prototype.hasOwnProperty.call(LIVE_META,name))continue;
+        var state=updateState(name);
+        if(!state)continue;
+        if(state.outdated||state.canPin||state.canRestart||state.canLoaderUpdate)count++;
+        state.onDraw=function(item,row){
+          for(var i=0;i<openUpdateRows.length;i++) if(openUpdateRows[i].row===row){openUpdateRows[i].item=item;decorateUpdateVersionRow(item,row);return;}
+          openUpdateRows.push({item:item,row:row});decorateUpdateVersionRow(item,row);
+        };
+        rows.push(state);
+        openUpdateRows.push({row:state,item:null});
       }
       if (rows.length === 0) rows.push({title:'Установленных отслеживаемых плагинов нет', action:'none'});
       var enabled = Boolean(Lampa.Storage && Lampa.Storage.get(AUTO_KEY, false));
@@ -846,6 +998,8 @@
         title: 'Обновления плагинов' + (count ? ' (' + count + ')' : ''),
         items: rows,
         onSelect: function (row) {
+          if(row.name){var current=updateState(row.name);if(current)Object.keys(current).forEach(function(k){row[k]=current[k];});}
+          openUpdateRows=[];
           if (row.action === 'auto') {
             if (Lampa.Storage) Lampa.Storage.set(AUTO_KEY, !enabled);
             if (!enabled) updateInstalledAutomatically();
@@ -872,6 +1026,12 @@
             showThisDevice(true);
           } else if (row.action === 'reload') {
             confirmReload();
+          } else if(row.canLoaderUpdate) {
+            Lampa.Select.show({title:'Обновить загрузчик My Store?',items:[
+              {title:'Закрепить новую проверенную сборку',action:'confirm'},
+              {title:'Отмена',action:'cancel'}],onSelect:function(choice){
+                if(choice.action==='confirm' && !updateLoaderLink(false))notice('Не удалось обновить загрузчик.');
+              }});
           } else if (row.canUpdate) {
             var selected = row.name;
             Lampa.Select.show({
@@ -901,8 +1061,8 @@
             confirmReload();
           } else if (row.unconfirmedSurs) {
             showPluginDiagnostics();
-          } else if (row.unsafeUpdate) {
-            notice('Обновление ' + row.name + ' заблокировано: версия или SHA не подтверждены.');
+          } else if (row.unsafeUpdate || row.checking) {
+            notice(row.versionDisplay.hint);
           } else if (row.action !== 'none') {
             notice('Обновление не требуется');
           }
@@ -1050,32 +1210,28 @@
     // Share the verified forward-only plan with toolbar and auto-update.
     var plan = getSafeBatchPlan();
     var owned = plan.items.filter(function(entry) {
-      return LIVE_META[entry.name] && LIVE_META[entry.name].owned;
+      return entry.loader || LIVE_META[entry.name] && LIVE_META[entry.name].owned;
     });
     return saveSafeBatch(owned);
   }
 
   function rollbackOwnedBatch() {
-    if (!Lampa.Storage || !Lampa.Plugins || !Lampa.Plugins.save) return false;
-    var previous = Lampa.Storage.get(BATCH_BACKUP_KEY,null);
-    if (!previous || !Array.isArray(previous.items) || !previous.items.length) return false;
-    var restored=[];
-    for (var i=0; i<previous.items.length;i++) {
-      var item=previous.items[i];
-      var installed=findInstalled(item.name,{link:item.to});
-      if (installed && installed.url===item.to){
-        installed.url=item.from;
-        restored.push(item);
-      }
+    if(!Lampa.Storage || !Lampa.Plugins || !Lampa.Plugins.get) return false;
+    var previous=Lampa.Storage.get(BATCH_BACKUP_KEY,null);
+    if(!previous || !Array.isArray(previous.items) || !previous.items.length) return false;
+    var entries=[];
+    for(var i=0;i<previous.items.length;i++){
+      var e=previous.items[i],matches=(Lampa.Plugins.get()||[]).filter(function(x){return x && x.url===e.to;});
+      if(matches.length!==1) return false;
+      entries.push({name:e.name,item:matches[0],from:e.to,to:e.from});
     }
-    if (!restored.length) return false;
-    Lampa.Plugins.save();
-    for(var j=0;j<restored.length;j++)
-      historyAdd('rollback',restored[j].name,restored[j].to,restored[j].from);
-    Lampa.Storage.set(BATCH_BACKUP_KEY,null);
+    try {entries.forEach(function(e){var pin=String(e.from).match(/@([a-f0-9]{40})\//i);if(pin) setReleaseHold(e.name,pin[1].toLowerCase());});}
+    catch(e){return false;}
+    if(!writeLinks(entries)) return false;
+    entries.forEach(function(e){recordUpdate(e.name,e.from,e.to,'rollback');});
+    try {Lampa.Storage.set(BATCH_BACKUP_KEY,null);}catch(e){}
     return true;
   }
-
 
   function isHeaderBatchEnabled() {
     try {
@@ -1090,6 +1246,47 @@
     } catch(e) { return true; }
   }
 
+  function loaderUpdateTarget() {
+    var meta=LIVE_META['My Store'],loader=LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.loader;
+    var boot=window.AlexgoodStoreBootstrap,version=boot && boot.version;
+    if(!meta || !loader || loader.path!=='my_store_loader.js' ||
+       !/^[a-f0-9]{40}$/.test(String(loader.sha||'')) ||
+       !semanticVersion(loader.version) || !semanticVersion(version) ||
+       isVersionNewer(loader.version,version))return null;
+    var item=findInstalled('My Store',meta);
+    if(!item || !uniqueWritableTarget('My Store',meta) ||
+       item.status===0 || item.status==='0' || item.status===false ||
+       installedGithubKey(item.url)!=='alexgood321/store/my_store_loader.js')return null;
+    var target='https://cdn.jsdelivr.net/gh/Alexgood321/store@'+loader.sha+'/my_store_loader.js';
+    if(item.url===target || matchingInstalled('My Store',meta).some(function(other){return other!==item && other.url===target;}))return null;
+    var pin=String(item.url).match(/@([a-f0-9]{7,40})\//i);
+    // A different immutable loader can only move forward by a known version.
+    if(pin) {
+      var history=loader.history||[],old=history.filter(function(e){return e && e.sha && e.sha.indexOf(pin[1].toLowerCase())===0;});
+      var executed=boot && boot.state && boot.state.loader_sha;
+      var known=old.length===1?old[0].version:executed && executed.indexOf(pin[1].toLowerCase())===0?version:'';
+      if(!isVersionNewer(known,loader.version))return null;
+    }
+    return {name:'My Store',item:item,from:item.url,to:target,loader:true,sha:loader.sha,version:loader.version};
+  }
+  function updateLoaderLink(quiet) {
+    var entry=loaderUpdateTarget();
+    if(!entry || !canWriteUpdates('My Store'))return false;
+    if(!writeLinks([entry],UPDATE_BACKUP_KEY,{name:entry.name,oldUrl:entry.from,newUrl:entry.to}))return false;
+    recordUpdate(entry.name,entry.from,entry.to);
+    headerBatchPendingRestart=true;
+    if(!quiet)notice('Загрузчик My Store '+entry.version+' закреплён по SHA. Перезапустите Lampa.');
+    return true;
+  }
+  function loaderNeedsRestart() {
+    var meta=LIVE_META['My Store'],loader=LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.loader;
+    var boot=window.AlexgoodStoreBootstrap,version=boot && boot.version;
+    if(!meta||!loader||!/^[a-f0-9]{40}$/.test(String(loader.sha||''))||!semanticVersion(version)||!semanticVersion(loader.version))return false;
+    var item=findInstalled('My Store',meta);
+    return Boolean(item && item.status!==0 && item.status!=='0' && item.status!==false &&
+      item.url==='https://cdn.jsdelivr.net/gh/Alexgood321/store@'+loader.sha+'/my_store_loader.js' &&
+      isVersionNewer(version,loader.version));
+  }
   function needsCoreReload() {
     var meta=LIVE_META['My Store'];
     var core=window.__AlexgoodStoreRuntime;
@@ -1109,15 +1306,18 @@
       if (!installed || !installed.url || installed.status === 0 ||
           installed.status === '0' || installed.status === false) continue;
       if (installed.url === meta.link) {result.already++;continue;}
-      if (!isUpdateAvailable(name)) continue;
+      var state=updateState(name);
+      if(!state || !state.outdated)continue;
       // All tracked installed plugins are eligible; missing/older semantic
       // versions or unverifiable GitHub revisions are deliberately skipped.
-      if (!automaticUpgradeIsSafe(name,meta)) {
+      if (!state.eligible || LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.verification && !releaseIsFresh(name)) {
         result.skipped.push(name);
         continue;
       }
       result.items.push({name:name,item:installed,from:installed.url,to:meta.link});
     }
+    var loaderEntry=loaderUpdateTarget();
+    if(loaderEntry && canWriteUpdates('My Store'))result.items.push(loaderEntry);
     return result;
   }
 
@@ -1130,42 +1330,37 @@
   }
 
   function saveSafeBatch(plan) {
-    if (!plan || !plan.length || !Lampa.Plugins ||
-        typeof Lampa.Plugins.save !== 'function' || !Lampa.Storage) return 0;
-    var changed=[];
-    for (var i=0;i<plan.length;i++) {
-      var entry=plan[i], meta=LIVE_META[entry.name];
-      if (!meta || !entry.item || entry.item.url !== entry.from ||
-          entry.item.status === 0 || entry.item.status === '0' ||
-          entry.item.status === false || entry.to !== meta.link ||
-          !isUpdateAvailable(entry.name) ||
-          !automaticUpgradeIsSafe(entry.name,meta)) continue;
-      changed.push(entry);
-    }
-    if (!changed.length) return 0;
-    try {
-      for (var j=0;j<changed.length;j++) changed[j].item.url=changed[j].to;
-      Lampa.Plugins.save();
-      Lampa.Storage.set(BATCH_BACKUP_KEY,{at:Date.now(),
-        items:changed.map(function(e) {return {name:e.name,from:e.from,to:e.to};})});
-      for (var k=0;k<changed.length;k++)
-        historyAdd('link_updated',changed[k].name,changed[k].from,changed[k].to);
-      deviceSet({last_update_at:Date.now()});
-      return changed.length;
-    } catch(err) {
-      for (var n=0;n<changed.length;n++) changed[n].item.url=changed[n].from;
-      try {Lampa.Plugins.save();} catch(ignored) {}
-      console.warn('[My Store] Toolbar batch failed:',err);
-      return -1;
-    }
+    if(!canWriteUpdates() || !plan || !plan.length) return 0;
+    var changed=plan.filter(function(entry){
+      if(entry.loader) {
+        var currentLoader=loaderUpdateTarget();
+        if(!currentLoader || !canWriteUpdates('My Store') || currentLoader.from!==entry.from || currentLoader.to!==entry.to)return false;
+        entry.item=currentLoader.item;
+        return true;
+      }
+      var meta=LIVE_META[entry.name];
+      var actual=meta && findInstalled(entry.name,meta);
+      if(!actual || actual.url!==entry.from)return false;
+      entry.item=actual;
+      return meta && canWriteUpdates(entry.name) && entry.to===meta.link &&
+        isUpdateAvailable(entry.name) && automaticUpgradeIsSafe(entry.name,meta);
+    });
+    if(!changed.length) return 0;
+    if(!writeLinks(changed,BATCH_BACKUP_KEY,{at:Date.now(),items:changed.map(function(e){
+      return {name:e.name,from:e.from,to:e.to};
+    })})) return -1;
+    changed.forEach(function(e){recordUpdate(e.name,e.from,e.to);});
+    return changed.length;
   }
 
   function refreshHeaderBatchBadge() {
     if (!headerBatchButton || !isHeaderBatchEnabled()) return;
     var count=0;
-    if (LAST_LIVE_URL && LAST_LIVE_URL.indexOf(CONFIG.catalog + '?')===0 &&
-        catalogIsKnownGood()) count=getSafeBatchPlan().items.length+
-          (needsCoreReload()?1:0)+countPendingPluginActivations();
+    if (canWriteUpdates()) {
+      var plan=getSafeBatchPlan();
+      count=plan.items.length+(!plan.items.some(function(e){return e.loader;}) &&
+        (needsCoreReload()||loaderNeedsRestart())?1:0)+countPendingPluginActivations();
+    }
     var bubble=headerBatchButton.find('.alex-store-header-batch-count');
     if (bubble && bubble.length) {
       bubble.text(headerBatchPendingRestart ? '✓' :
@@ -1345,7 +1540,7 @@
         if (headerBatchButton) headerBatchButton.removeClass('alex-store-header-batch-busy');
         refreshHeaderBatchBadge();
       }
-      if (!url || url.indexOf(CONFIG.catalog + '?')!==0 || !catalogIsKnownGood()) {
+      if (!url || url.indexOf(CONFIG.catalog + '?')!==0 || !catalogHasFreshEntries()) {
         done();
         notice('Массовое обновление отменено: нет свежего подтверждённого каталога.');
         return;
@@ -1354,13 +1549,13 @@
       // Wait briefly for those checks rather than silently skipping them.
       getSafeBatchPlan();
       waitForBatchVersions(function() {
-        if (!catalogIsKnownGood()) {
+        if (!catalogHasFreshEntries()) {
           done();
           notice('Массовое обновление отменено: отсутствует проверенная версия каталога.');
           return;
         }
         var plan=getSafeBatchPlan();
-        var corePending=needsCoreReload();
+        var corePending=needsCoreReload()||loaderNeedsRestart();
         var pendingRestart=headerBatchPendingRestart ||
           countPendingPluginActivations() > 0;
         if (!plan.items.length && !corePending && !pendingRestart) {
@@ -1404,16 +1599,16 @@
   function applyOwnedAndReload() {
     loadLive(function(url) {
       if (!url || url.indexOf(CONFIG.catalog + '?') !== 0 ||
-          !catalogIsKnownGood())
+          !catalogHasFreshEntries())
         return notice('Нет подтверждённого каталога. Обновление отменено.');
       if (!Lampa.Select || typeof Lampa.Select.show !== 'function') return;
       getSafeBatchPlan();
       waitForBatchVersions(function() {
-        if (!catalogIsKnownGood())
+        if (!catalogHasFreshEntries())
           return notice('Каталог устарел. Обновление отменено.');
         var plan = getSafeBatchPlan();
         var candidates = plan.items.filter(function(entry) {
-          return LIVE_META[entry.name] && LIVE_META[entry.name].owned;
+          return entry.loader || LIVE_META[entry.name] && LIVE_META[entry.name].owned;
         });
         var skipped = plan.skipped.filter(function(name) {
           return LIVE_META[name] && LIVE_META[name].owned;
@@ -1581,7 +1776,7 @@
   }
 
   function notifyNewCatalogReleases(alreadyUpdated, appliedNoticeDelivered) {
-    if (!catalogIsFresh() || !LIVE_META || !Lampa.Storage ||
+    if (!catalogHasFreshEntries() || !LIVE_META || !Lampa.Storage ||
         typeof Lampa.Storage.get !== 'function' ||
         !LAST_LIVE_URL) return [];
     var primary = LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') === 0;
@@ -1602,7 +1797,7 @@
     for (var name in LIVE_META) {
       if (!Object.prototype.hasOwnProperty.call(LIVE_META,name)) continue;
       var meta = LIVE_META[name];
-      if (!meta || !/^[a-f0-9]{40}$/i.test(String(meta.sha || ''))) continue;
+      if (!meta || !releaseIsFresh(name) || !/^[a-f0-9]{40}$/i.test(String(meta.sha || ''))) continue;
       var installed = findInstalled(name,meta);
       if (!installed || !installed.url || installed.status === 0 ||
           installed.status === '0' || installed.status === false) {
@@ -1647,7 +1842,8 @@
         }
         continue;
       }
-      var update = isUpdateAvailable(name) || canPinVerifiedRelease(name,meta);
+      var state=updateState(name);
+      var update=state && (state.outdated || state.canPin || state.canLoaderUpdate) && !heldRelease(name,meta.sha);
       // The CDN is a read-only hint: announce only verified forward moves.
       // Do not notify about an arbitrary unequal SHA from a cached catalog.
       if (fallback && update && !automaticUpgradeIsSafe(name,meta) &&
@@ -1729,14 +1925,16 @@
     try {
       if (Lampa.Plugins && typeof Lampa.Plugins.get === 'function') {
         data = Lampa.Plugins.get() || [];
+        var disabledMatch=false;
         for (i = 0; i < data.length; i++) {
           entry = data[i];
           ref = typeof entry === 'string' ? entry : entry && entry.url;
           if (normalized(ref) === target) {
-            return entry && (entry.status === 0 || entry.status === '0' || entry.status === false)
-              ? 'disabled' : 'installed';
+            if(entry && (entry.status===0 || entry.status==='0' || entry.status===false)) disabledMatch=true;
+            else return 'installed';
           }
         }
+        if(disabledMatch) return 'disabled';
       }
       if (Lampa.Plugins && typeof Lampa.Plugins.loaded === 'function') {
         data = Lampa.Plugins.loaded() || [];
@@ -1801,7 +1999,7 @@
     var cache = savedVersions();
     var entry = cache[url];
     if (!entry) return null;
-    var ttl = entry.version ? (isFloatingURL(url) ? 15*60*1000 : 30*24*60*60*1000) : 20*60*1000;
+    var ttl = entry.version ? (isFloatingURL(url) ? 15*60*1000 : 30*24*60*60*1000) : 5*60*1000;
     return Date.now() - (entry.time || 0) < ttl ? entry.version : null;
   }
 
@@ -1809,11 +2007,11 @@
     if (typeof raw !== 'string' || !raw) return '';
     var header = raw.slice(0, 36000);
     var rules = [
-      /(?:^|\n)\s*(?:\/\*+\s*)?(?:\*\s*)?(?:Версия|Version)\s*:\s*v?(\d+(?:\.\d+){1,3})\b/im,
-      /\b(?:var|const|let)\s+VERSION\s*=\s*['"]v?(\d+(?:\.\d+){1,3})['"]/i,
-      /\bversion\s*:\s*['"]v?(\d+(?:\.\d+){1,3})['"]/i,
-      /\bversion\s*=\s*['"]v?(\d+(?:\.\d+){1,3})['"]/i,
-      /^\s*\*\s*Lampa Shield Ads\s+v(\d+(?:\.\d+){1,3})\b/im
+      /(?:^|\n)\s*(?:\/\*+\s*)?(?:\*\s*)?(?:Версия|Version)\s*:\s*v?(\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)\b/im,
+      /\b(?:var|const|let)\s+VERSION\s*=\s*['"]v?(\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)['"]/i,
+      /\bversion\s*:\s*['"]v?(\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)['"]/i,
+      /\bversion\s*=\s*['"]v?(\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)['"]/i,
+      /^\s*\*\s*Lampa Shield Ads\s+v(\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)\b/im
     ];
     for (var i=0; i<rules.length; i++) {
       var found = header.match(rules[i]);
@@ -1837,17 +2035,19 @@
       (function (url) {
         versionActive++;
         STORE_PERF.version_requests++;
-        var finished = false;
+        var finished = false, watchdog;
         function finish(version) {
           if (finished) return;
           finished = true;
+          if(typeof clearTimeout==='function') clearTimeout(watchdog);
           delete versionRequests[url];
           versionActive--;
           putVersion(url, version);
           // Version fetching is asynchronous. Re-check opt-in updates as soon
           // as an old installed SHA has been verified, not five minutes later.
           var updated = [], delivered = true;
-          if (catalogIsFresh() && LAST_LIVE_URL &&
+          try {
+          if (catalogHasFreshEntries() && LAST_LIVE_URL &&
               LAST_LIVE_URL.indexOf(CONFIG.catalog + '?') === 0) {
             updated = updateInstalledAutomatically(true);
             if (updated.length) {
@@ -1856,14 +2056,16 @@
                 '). Перезапустите Lampa для применения кода.');
             }
           }
-          notifyNewCatalogReleases(updated,delivered);
-          if (skinRoot) queueSkin();
-          runVersionTasks();
+          notifyNewCatalogReleases(updated,delivered);if(skinRoot)queueSkin();refreshOpenUpdateRows();refreshHeaderBatchBadge();}
+          catch(error){console.warn('[My Store] Version UI refresh:',error);}
+          finally {runVersionTasks();}
         }
+        watchdog=setTimeout(function(){finish('');},7500);
         try {
           var request = new Lampa.Reguest();
           if (!request || typeof request.native !== 'function') return finish('');
-          request.native(url, function (body) {
+          var sourceURL=isFloatingURL(url) && installedGithubKey(url)?url+(url.indexOf('?')<0?'?':'&')+'_store_check='+Date.now():url;
+          request.native(sourceURL, function (body) {
             if (typeof body === 'string') STORE_PERF.version_bytes += body.length;
             finish(parseSourceVersion(body));
           }, function () { finish(''); }, false, {dataType:'text', timeout:7500});
@@ -1920,7 +2122,7 @@
         for (var h = revisions.length - 1; h >= 0; h--) {
           if (revisions[h].sha &&
               revisions[h].sha.indexOf(pin[1].toLowerCase()) === 0 &&
-              /^\d+(?:\.\d+){1,3}$/.test(String(revisions[h].version || '')))
+              semanticVersion(revisions[h].version))
             return String(revisions[h].version);
         }
         break;
@@ -1940,18 +2142,26 @@
     return cached;
   }
 
-  function isVersionNewer(older, newer) {
-    if (!/^\d+(?:\.\d+){1,3}$/.test(String(older || '')) ||
-        !/^\d+(?:\.\d+){1,3}$/.test(String(newer || ''))) return false;
-    var a = older.split('.'), b = newer.split('.');
-    for (var i=0; i<4; i++) {
-      var av = Number(a[i] || 0), bv = Number(b[i] || 0);
-      if (bv > av) return true;
-      if (bv < av) return false;
+  function semanticVersion(value) {
+    var m=String(value||'').match(/^(\d+(?:\.\d+){1,3})(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/);
+    return m ? {core:m[1].split('.'),pre:m[2]?m[2].split('.'):null} : null;
+  }
+  function isVersionNewer(older,newer) {
+    var a=semanticVersion(older),b=semanticVersion(newer);
+    if(!a||!b) return false;
+    for(var i=0;i<4;i++){var av=Number(a.core[i]||0),bv=Number(b.core[i]||0);if(av!==bv)return bv>av;}
+    if(!a.pre||!b.pre)return Boolean(a.pre&&!b.pre);
+    for(var j=0;j<Math.max(a.pre.length,b.pre.length);j++){
+      if(j>=a.pre.length)return true;
+      if(j>=b.pre.length)return false;
+      var x=a.pre[j],y=b.pre[j];if(x===y)continue;
+      var xn=/^\d+$/.test(x),yn=/^\d+$/.test(y);
+      if(xn&&yn)return Number(y)>Number(x);
+      if(xn!==yn)return xn;
+      return y>x;
     }
     return false;
   }
-
 
   function inferVersionFromURL(url) {
     var match = String(url || '').match(/[?&]v=v?(\d+(?:\.\d+){1,3})(?:[&#]|$)/i);
@@ -1973,7 +2183,7 @@
     var newer = false;
     if (available && available.version) {
       var pin = String(url).match(/@([a-f0-9]{7,40})\//i);
-      var pinnedOld = pin && available.sha && available.sha.indexOf(pin[1].toLowerCase()) !== 0;
+      var pinnedOld = match && match.name!=='My Store' && pin && available.sha && available.sha.indexOf(pin[1].toLowerCase()) !== 0;
       var executingOlder = match && isVersionNewer(runningVersion(match.name), available.version);
       var manualPin = match && canPinVerifiedRelease(match.name, available);
       newer = Boolean(pinnedOld || isVersionNewer(found, available.version) ||
@@ -1998,7 +2208,7 @@
       .replace(/^http:\/\//,'https://').replace(/[?#].*$/,'');
     var jsdelivr=text.match(/^https:\/\/cdn\.jsdelivr\.net\/gh\/([a-z0-9_.-]+\/[a-z0-9_.-]+)(?:@[^/]+)?\/(.+\.js)$/);
     if (jsdelivr) return jsdelivr[1]+'/'+jsdelivr[2];
-    var raw=text.match(/^https:\/\/raw\.githubusercontent\.com\/([a-z0-9_.-]+\/[a-z0-9_.-]+)\/[^/]+\/(.+\.js)$/);
+    var raw=text.match(/^https:\/\/(?:raw\.githubusercontent\.com|rawcdn\.githack\.com)\/([a-z0-9_.-]+\/[a-z0-9_.-]+)\/[^/]+\/(.+\.js)$/);
     if (raw) return raw[1]+'/'+raw[2];
     return '';
   }
@@ -2394,7 +2604,8 @@
         var name = nameNode ? (nameNode.textContent || '').trim() : '';
         if (Object.prototype.hasOwnProperty.call(LINK_MAP, name)) {
           setStatus(cards[j], installedStatus(LINK_MAP[name]));
-          var available = isUpdateAvailable(name);
+          var state=updateState(name);
+          var available=state && (state.outdated || state.canRestart || state.canPin || state.canLoaderUpdate);
           cards[j].classList.toggle('alex-update-available', available);
           var note = cards[j].querySelector('.alex-update-label');
           if (available && !note) {
@@ -2955,7 +3166,10 @@
 
   function ready() {
     if (initialized) return;
+    var currentCandidate=window.__AlexgoodStoreBootCandidate || {};
+    if(runtimeSHA && currentCandidate.sha && runtimeSHA.toLowerCase()!==String(currentCandidate.sha).toLowerCase())return;
     initialized = true;
+    recoverLinkTransaction();
     register();
     addMenu();
     try {deviceGet();}

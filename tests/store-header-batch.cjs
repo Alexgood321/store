@@ -35,7 +35,7 @@ function scenario({enabled=false,shortcutEnabled=false,playing=false,stale=false
     [SHORTCUT_KEY]:shortcutEnabled,
     alexgood321_installed_version_cache_v1:{
       [installed[0].url]:{version:older?'3.8.3':catalog.meta.tracked['SURS Pro'].version,time:Date.now()},
-      [installed[1].url]:{version:older?'1.7.3':'1.7.9',time:Date.now()},
+      [installed[1].url]:{version:older?'1.7.3':catalog.meta.tracked.HDREZKA.version,time:Date.now()},
       [installed[3].url]:{version:'1.9.0',time:Date.now()}
     }
   };

@@ -10,6 +10,7 @@ anything else. Scheduled heartbeat-only syncs never bump the runtime.
 from __future__ import annotations
 
 import copy
+import hashlib
 import datetime as dt
 import json
 import os
@@ -21,6 +22,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = "my_store_runtime.js"
+LOADER = "my_store_loader.js"
 SEED = "catalog_seed.json"
 CATALOG = "live_catalog.json"
 MANIFEST = "my_store_release.json"
@@ -103,7 +105,7 @@ def catalog_material_changed(before: dict, after: dict, published: dict) -> bool
 
 def changed_sources_since_runtime(runtime_sha: str) -> bool:
     result = git("diff", "--name-only", runtime_sha, "HEAD", "--",
-                 SEED, "sync_sources.json")
+                 SEED, "sync_sources.json", LOADER)
     return bool(result.stdout.strip())
 
 
@@ -140,16 +142,94 @@ def last_runtime_commit() -> tuple[str, str]:
     return sha, timestamp.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def pin_runtime(sha: str, published_at: str, version: str) -> None:
+def immutable_artifact(sha: str, path: str) -> None:
+    """Fail closed before publishing a pointer to bytes unavailable on CDN."""
+    import urllib.request
+    expected = subprocess.check_output(["git", "show", sha + ":" + path], cwd=ROOT)
+    urls = (f"https://raw.githubusercontent.com/Alexgood321/store/{sha}/{path}",
+            f"https://cdn.jsdelivr.net/gh/Alexgood321/store@{sha}/{path}")
+    for url in urls:
+        error = None
+        for attempt in range(3):
+            try:
+                request = urllib.request.Request(url, headers={
+                    "User-Agent": "MyStorePublisher/3.7", "Cache-Control": "no-cache"})
+                with urllib.request.urlopen(request, timeout=20) as response:
+                    actual = response.read(len(expected) + 1)
+                if actual != expected:
+                    raise ValueError("Artifact bytes differ: " + url)
+                break
+            except (OSError, ValueError) as exc:
+                error = exc
+                if attempt == 2:
+                    raise RuntimeError("Immutable release unavailable: " + url) from error
+                time.sleep(2)
+
+
+def loader_release() -> dict:
+    content = (ROOT / LOADER).read_text(encoding="utf-8")
+    match = re.search(r"loader_version:'(\d+\.\d+\.\d+)'", content)
+    if not match:
+        raise ValueError("Missing loader version")
+    version = match.group(1)
+    sha = git("log", "-1", "--format=%H", "--", LOADER).stdout.strip()
+    if not re.fullmatch(r"[a-f0-9]{40}", sha):
+        raise ValueError("Cannot establish immutable loader SHA")
+    old = read_json(CATALOG).get("meta", {}).get("loader", {})
+    old_version = old.get("version")
+    if old_version and tuple(map(int,version.split("."))) < tuple(map(int,old_version.split("."))):
+        raise ValueError("Loader downgrade is forbidden")
+    if old_version == version and old.get("sha") and old["sha"] != sha:
+        if git("show", old["sha"] + ":" + LOADER).stdout != content:
+            raise ValueError("Changed loader requires a new version")
+        sha = old["sha"]
+    immutable_artifact(sha, LOADER)
+    history = list(old.get("history", []))
+    if old.get("sha") and old_version:
+        history.append({"sha": old["sha"], "version": old_version})
+    history.append({"sha": sha, "version": version})
+    unique = {item["sha"]: item for item in history if re.fullmatch(r"[a-f0-9]{40}", item.get("sha", ""))}
+    return {"path": LOADER, "sha": sha, "version": version, "history": list(unique.values())[-30:]}
+
+
+def set_catalog_revision(catalog: dict, previous_meta: dict) -> None:
+    """Assign a content revision, independently of source heartbeat timestamps."""
+    meta = catalog["meta"]
+    material = {"results": catalog.get("results", []),
+                "tracked": meta.get("tracked", {}),
+                "registered": meta.get("registered", {}),
+                "history": meta.get("history", {}),
+                "loader": meta.get("loader", {})}
+    digest = hashlib.sha256(json.dumps(material, sort_keys=True,
+                            ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+    revision = previous_meta.get("catalog_revision", 0)
+    if type(revision) is not int or revision < 0:
+        revision = 0
+    if digest != previous_meta.get("catalog_content_id") or revision == 0:
+        revision += 1
+    meta["catalog_revision"] = revision
+    meta["catalog_content_id"] = digest
+
+
+def pin_runtime(sha: str, published_at: str, version: str, loader: dict | None = None) -> None:
     manifest = read_json(MANIFEST)
     if manifest["runtime"]["path"] != RUNTIME:
         raise ValueError("Unexpected release manifest target")
     manifest["runtime"]["sha"] = sha
     manifest["runtime"]["version"] = version
+    if loader is not None:
+        manifest.setdefault("loader", {}).update({k: loader[k] for k in ("path", "sha", "version")})
     write_json(MANIFEST, manifest)
 
     catalog = read_json(CATALOG)
     meta = catalog["meta"]
+    previous_meta = copy.deepcopy(meta)
+    if loader is not None:
+        meta["loader"] = loader
+        meta.setdefault("verification", {})["My Store"] = {
+            "status": "verified",
+            "checked_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        }
     previous = meta["tracked"]["My Store"]
     previous.update({
         "sha": sha, "version": version, "published_at": published_at
@@ -167,7 +247,8 @@ def pin_runtime(sha: str, published_at: str, version: str) -> None:
             # even if an interrupted prior run appended a false SHA.
             by_sha.pop(entry["sha"], None)
             by_sha[entry["sha"]] = entry
-    meta["history"]["My Store"] = list(by_sha.values())[-12:]
+    meta["history"]["My Store"] = list(by_sha.values())[-100:]
+    set_catalog_revision(catalog, previous_meta)
     write_json(CATALOG, catalog)
 
 
@@ -189,11 +270,12 @@ def push() -> bool:
 
 def purge_catalog() -> None:
     import urllib.request
-    url = "https://purge.jsdelivr.net/gh/Alexgood321/store@main/live_catalog.json"
-    try:
-        urllib.request.urlopen(url, timeout=15).close()
-    except Exception as exc:
-        print("WARNING: jsDelivr purge failed, raw GitHub remains primary:", exc)
+    for path in ("live_catalog.json", "my_store_loader.js", "my_store_release.json"):
+        url = "https://purge.jsdelivr.net/gh/Alexgood321/store@main/" + path
+        try:
+            urllib.request.urlopen(url, timeout=15).close()
+        except Exception as exc:
+            print("WARNING: jsDelivr purge failed for", path, ":", exc)
 
 
 def publish_once() -> bool:
@@ -214,9 +296,16 @@ def publish_once() -> bool:
     # Finalize it, never create another runtime version in this state.
     if pending:
         python_sync()
-        pin_runtime(latest_sha, latest_date, current_runtime)
+        immutable_artifact(latest_sha, RUNTIME)
+        pin_runtime(latest_sha, latest_date, current_runtime, loader_release())
+        seed = read_json(SEED)
+        for group in seed["results"]:
+            for card in group.get("results", []):
+                if card.get("name") == "My Store":
+                    card["version"] = current_runtime
+        write_json(SEED, seed)
         stage_and_commit("release(store): finalize My Store " + current_runtime,
-                         CATALOG, MANIFEST)
+                         CATALOG, MANIFEST, SEED)
         if not push():
             return False
         purge_catalog()
@@ -248,7 +337,8 @@ def publish_once() -> bool:
     # manifest and catalog at it; no self-referential Git SHA is necessary.
     latest_sha, latest_date = last_runtime_commit()
     python_sync()
-    pin_runtime(latest_sha, latest_date, new)
+    immutable_artifact(latest_sha, RUNTIME)
+    pin_runtime(latest_sha, latest_date, new, loader_release())
     stage_and_commit("release(store): pin My Store " + new + " and sync catalog",
                      CATALOG, MANIFEST)
     if not push():
@@ -266,8 +356,11 @@ def main() -> int:
         "41898282+github-actions[bot]@users.noreply.github.com")
     for attempt in range(1, 6):
         print(f"Catalog release attempt {attempt}/5", flush=True)
-        if publish_once():
-            return 0
+        try:
+            if publish_once():
+                return 0
+        except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
+            print("Publication attempt failed:", exc, file=sys.stderr)
         time.sleep(3)
     print("ERROR: catalog release failed after retries", file=sys.stderr)
     return 1

@@ -11,6 +11,7 @@ on:
       - 'my_store_release.json'
       - 'live_catalog.json'
       - 'tests/store-versions.cjs'
+      - 'tests/store-update-integrity.cjs'
       - 'tests/store-floating-updates.cjs'
       - 'tests/store-notify.cjs'
       - 'tests/store-pending-activation.cjs'
@@ -42,6 +43,7 @@ on:
       - 'my_store_release.json'
       - 'live_catalog.json'
       - 'tests/store-versions.cjs'
+      - 'tests/store-update-integrity.cjs'
       - 'tests/store-floating-updates.cjs'
       - 'tests/store-notify.cjs'
       - 'tests/store-pending-activation.cjs'
@@ -79,6 +81,7 @@ jobs:
       - run: node --check my_store_runtime.js
       - run: node --check tests/store-versions.cjs
       - run: node tests/store-versions.cjs
+      - run: node tests/store-update-integrity.cjs
       - run: node tests/store-floating-updates.cjs
       - run: node tests/store-notify.cjs
       - run: node tests/store-pending-activation.cjs
