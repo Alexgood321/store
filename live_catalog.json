@@ -29,9 +29,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@54ae292cb7c8b2199972d6f2f8036db3f56a13aa/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@9f5074634802e2b049f5ee645d9d8c08cb69991e/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.20"
+          "version": "1.7.21"
         },
         {
           "name": "Lampa Shield Ads",
@@ -71,9 +71,9 @@
         {
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
-          "descr": "Синхронизация прогресса через Supabase, NUM, TorrServer и HDRezka. Universal Sync: автосверка и доставка новых закладок HDRezka в CUB после явного включения; точный внешний ID либо ручное подтверждение. История не записывается.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@c3dbb834f2ba854a9c6f096318db8563262e4c31/lampa-sync-pro.js",
-          "version": "0.1.32"
+          "descr": "Universal Sync: автоматическая доставка новых закладок HDRezka в CUB по IMDb либо строгому совпадению оригинального и локального названия, года и типа; неоднозначные карточки требуют подтверждения. Синхронизация прогресса через Supabase.",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@21f0e92cd88a75d4d3817e5b88ed882958524b92/lampa-sync-pro.js",
+          "version": "0.1.33"
         }
       ]
     },
@@ -124,9 +124,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@54ae292cb7c8b2199972d6f2f8036db3f56a13aa/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@9f5074634802e2b049f5ee645d9d8c08cb69991e/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.20"
+          "version": "1.7.21"
         },
         {
           "name": "KinoPub Pro",
@@ -257,9 +257,9 @@
         {
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
-          "descr": "Синхронизация прогресса через Supabase, NUM, TorrServer и HDRezka. Universal Sync: автосверка и доставка новых закладок HDRezka в CUB после явного включения; точный внешний ID либо ручное подтверждение. История не записывается.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@c3dbb834f2ba854a9c6f096318db8563262e4c31/lampa-sync-pro.js",
-          "version": "0.1.32"
+          "descr": "Universal Sync: автоматическая доставка новых закладок HDRezka в CUB по IMDb либо строгому совпадению оригинального и локального названия, года и типа; неоднозначные карточки требуют подтверждения. Синхронизация прогресса через Supabase.",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@21f0e92cd88a75d4d3817e5b88ed882958524b92/lampa-sync-pro.js",
+          "version": "0.1.33"
         }
       ]
     },
@@ -320,10 +320,10 @@
         "path": "rezka.js",
         "ref": "main",
         "owned": true,
-        "sha": "54ae292cb7c8b2199972d6f2f8036db3f56a13aa",
-        "version": "1.7.20",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@54ae292cb7c8b2199972d6f2f8036db3f56a13aa/rezka.js",
-        "published_at": "2026-12-08T18:56:29Z"
+        "sha": "9f5074634802e2b049f5ee645d9d8c08cb69991e",
+        "version": "1.7.21",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@9f5074634802e2b049f5ee645d9d8c08cb69991e/rezka.js",
+        "published_at": "2026-12-08T19:21:39Z"
       },
       "Torrent Styles": {
         "repo": "Alexgood321/store",
@@ -470,10 +470,10 @@
         "path": "lampa-sync-pro.js",
         "ref": "main",
         "owned": true,
-        "sha": "c3dbb834f2ba854a9c6f096318db8563262e4c31",
-        "version": "0.1.32",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@c3dbb834f2ba854a9c6f096318db8563262e4c31/lampa-sync-pro.js",
-        "published_at": "2026-12-08T19:01:53Z"
+        "sha": "21f0e92cd88a75d4d3817e5b88ed882958524b92",
+        "version": "0.1.33",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@21f0e92cd88a75d4d3817e5b88ed882958524b92/lampa-sync-pro.js",
+        "published_at": "2026-12-08T19:24:21Z"
       }
     },
     "registered": {
@@ -507,7 +507,7 @@
         "path": "lampa-sync-pro.js",
         "ref": "main",
         "author": "Alexgood321",
-        "descr": "Синхронизация прогресса через Supabase, NUM, TorrServer и HDRezka. Universal Sync: автосверка и доставка новых закладок HDRezka в CUB после явного включения; точный внешний ID либо ручное подтверждение. История не записывается.",
+        "descr": "Universal Sync: автоматическая доставка новых закладок HDRezka в CUB по IMDb либо строгому совпадению оригинального и локального названия, года и типа; неоднозначные карточки требуют подтверждения. Синхронизация прогресса через Supabase.",
         "categories": [
           "Мои",
           "Рейтинги и сервисы"
@@ -716,6 +716,11 @@
           "sha": "54ae292cb7c8b2199972d6f2f8036db3f56a13aa",
           "version": "1.7.20",
           "published_at": "2026-12-08T18:56:29Z"
+        },
+        {
+          "sha": "9f5074634802e2b049f5ee645d9d8c08cb69991e",
+          "version": "1.7.21",
+          "published_at": "2026-12-08T19:21:39Z"
         }
       ],
       "Torrent Styles": [
@@ -1041,6 +1046,11 @@
           "sha": "c3dbb834f2ba854a9c6f096318db8563262e4c31",
           "version": "0.1.32",
           "published_at": "2026-12-08T19:01:53Z"
+        },
+        {
+          "sha": "21f0e92cd88a75d4d3817e5b88ed882958524b92",
+          "version": "0.1.33",
+          "published_at": "2026-12-08T19:24:21Z"
         }
       ]
     },
@@ -1048,82 +1058,82 @@
     "verification": {
       "SURS Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "Home Categories Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "NUM Series Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "HDREZKA": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:06:44Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "Torrent Styles": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "Navigation Bar": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "Продолжить просмотр": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "Онлайн Мод": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "Рейтинг КиноПоиск и IMDb": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "Настройка шапки": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "TraktTV": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "EasyTorrent": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "My Store": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "Lampa Shield Ads": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "LGBT Unblock": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "KinoPub Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "KP Rating Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "TorrServer Switch Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       },
       "Lampa Sync Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:06:44Z"
+        "checked_at": "2026-12-08T19:25:38Z"
       }
     },
-    "last_checked_at": "2026-12-08T19:06:47Z",
+    "last_checked_at": "2026-12-08T19:25:41Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "1145756c88af5899b917c60dba9083627cc86da8",
@@ -1139,7 +1149,7 @@
         }
       ]
     },
-    "catalog_revision": 27,
-    "catalog_content_id": "f6fb69d997a0b9682f56bab5cd4b02b4a64b39ae1acc648e79933acf721d4ba0"
+    "catalog_revision": 28,
+    "catalog_content_id": "82a7ae19c71ae9da88d0ead98f82dfc0d3f95f240aa6bc64635254c72b8b7104"
   }
 }
