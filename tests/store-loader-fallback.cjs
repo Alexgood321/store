@@ -44,7 +44,7 @@ assert.match(scripts[0].src, /^https:\/\/cdn\.jsdelivr\.net\/gh\/Alexgood321\/st
 scripts[0].onerror();
 assert.equal(scripts.length, 2);
 assert.match(scripts[1].src, /^https:\/\/rawcdn\.githack\.com\/Alexgood321\/store\/a{40}\/my_store_runtime\.js/);
-assert.equal(window.AlexgoodStoreBootstrap.version, '1.2.0');
+assert.equal(window.AlexgoodStoreBootstrap.version, '1.3.0');
 scripts[1].onerror();
 assert.equal(scripts.length, 3);
 assert.ok(scripts[2].src.includes('cdn.jsdelivr.net'));
