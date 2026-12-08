@@ -29,9 +29,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@f076469290c06a33d46461a0e8e149e994252f16/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@1d0b80d8734dc77e926d141f53d38a806679a600/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.17"
+          "version": "1.7.18"
         },
         {
           "name": "Lampa Shield Ads",
@@ -124,9 +124,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@f076469290c06a33d46461a0e8e149e994252f16/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@1d0b80d8734dc77e926d141f53d38a806679a600/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.17"
+          "version": "1.7.18"
         },
         {
           "name": "KinoPub Pro",
@@ -320,10 +320,10 @@
         "path": "rezka.js",
         "ref": "main",
         "owned": true,
-        "sha": "f076469290c06a33d46461a0e8e149e994252f16",
-        "version": "1.7.17",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@f076469290c06a33d46461a0e8e149e994252f16/rezka.js",
-        "published_at": "2026-12-08T12:58:07Z"
+        "sha": "1d0b80d8734dc77e926d141f53d38a806679a600",
+        "version": "1.7.18",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@1d0b80d8734dc77e926d141f53d38a806679a600/rezka.js",
+        "published_at": "2026-12-08T16:31:24Z"
       },
       "Torrent Styles": {
         "repo": "Alexgood321/store",
@@ -701,6 +701,11 @@
           "sha": "f076469290c06a33d46461a0e8e149e994252f16",
           "version": "1.7.17",
           "published_at": "2026-12-08T12:58:07Z"
+        },
+        {
+          "sha": "1d0b80d8734dc77e926d141f53d38a806679a600",
+          "version": "1.7.18",
+          "published_at": "2026-12-08T16:31:24Z"
         }
       ],
       "Torrent Styles": [
@@ -1030,7 +1035,7 @@
       },
       "HDREZKA": {
         "status": "verified",
-        "checked_at": "2026-12-08T16:11:23Z"
+        "checked_at": "2026-12-08T16:32:06Z"
       },
       "Torrent Styles": {
         "status": "verified",
@@ -1093,7 +1098,7 @@
         "checked_at": "2026-12-08T16:11:23Z"
       }
     },
-    "last_checked_at": "2026-12-08T16:11:27Z",
+    "last_checked_at": "2026-12-08T16:32:08Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "1145756c88af5899b917c60dba9083627cc86da8",
@@ -1109,7 +1114,7 @@
         }
       ]
     },
-    "catalog_revision": 22,
-    "catalog_content_id": "fab2b1678846cb9f9d4d1e49299e705b73fb76382b639d28768355d05475dcac"
+    "catalog_revision": 23,
+    "catalog_content_id": "9e669723a50af8707209b9e0f730a03357de8f918f267945f47796ffc7e02ddb"
   }
 }
