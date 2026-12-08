@@ -305,6 +305,18 @@ def sync() -> int:
                     if item.get("owned") else publisher_link)
             if not link:
                 raise ValueError("No publisher link for " + name)
+            # Verify delivery before exposing new revisions to devices.
+            # Owned artifacts are immutable; publisher URLs remain mutable and
+            # may legitimately serve a transformed/minified build.
+            if name != "My Store":
+                delivered = fetch_text(link)
+                if bool(item.get("owned")) and delivered != raw:
+                    raise ValueError("CDN source differs from immutable GitHub source")
+                if not bool(item.get("owned")) and (
+                    len(delivered) < 30 or delivered.lstrip().startswith("<") or
+                    not re.search(r"\b(function|const|var|let|Lampa)\b", delivered)
+                ):
+                    raise ValueError("Publisher URL is not recognizable JavaScript")
             tracked[name] = {"repo": repo, "path": path, "ref": ref,
                              "owned": bool(item.get("owned")), "sha": sha,
                              "version": version, "link": link,
