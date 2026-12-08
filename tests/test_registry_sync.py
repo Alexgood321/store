@@ -50,7 +50,7 @@ try:
                    x["manifest"] == "lampa-plugins.json" for x in registries)
 
         old_meta = json.loads((root / "live_catalog.json").read_text())["meta"]["tracked"]
-        current = {"sha": "a" * 40, "version": "1.2.3", "offline": False}
+        current = {"sha": "a" * 40, "version": "1.2.3", "offline": False, "bad_cdn": False}
         def fake_commit(remote, ref, path):
             if path == "future/sample.js":
                 return current["sha"], "2026-11-06T13:03:01Z"
@@ -66,6 +66,8 @@ try:
                     return '{"schema":1,"plugins":[]}'
                 return manifest
             if url.endswith("/future/sample.js"):
+                if current["bad_cdn"] and url.startswith("https://cdn.jsdelivr.net/"):
+                    return "function incompatible(){ return 0; }"
                 return "/*\n * Version: " + current["version"] + "\n */\nfunction demo(){ return Lampa; }"
             raise AssertionError("Unexpected HTTP request " + url)
         syncer.latest_path_commit = fake_commit
@@ -94,6 +96,14 @@ try:
         assert history[-1]["sha"] == "b" * 40
         assert history[-1]["version"] == "1.2.4"
         before = second["meta"]["last_checked_at"]
+        current["sha"]="c"*40
+        current["version"]="1.2.5"
+        current["bad_cdn"]=True
+        assert syncer.sync()==0
+        retained=json.loads((root/"live_catalog.json").read_text())
+        assert retained["meta"]["tracked"][plugin["name"]]["version"]=="1.2.4"
+        assert retained["meta"]["verification"][plugin["name"]]["status"]=="retained"
+        assert retained["meta"]["last_checked_at"]==before
         current["offline"] = True
         assert syncer.sync() == 0
         third = json.loads((root / "live_catalog.json").read_text())
