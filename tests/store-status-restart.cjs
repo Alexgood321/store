@@ -18,8 +18,9 @@ const hdLatest=meta(hdOld.repo,hdOld.path,'d'.repeat(40),'1.7.8');
 function launch(records,running,includeHd=false) {
   const db=new Map(),notes=[],saves=[],win={appready:false,LampaShelfManager:{version:running}};
   let requests=0;
-  const Lampa={Plugins:{get:()=>records,save(){saves.push(records.map(x=>x.url));}},
-    Storage:{get:(k,d)=>db.has(k)?db.get(k):d,set:(k,v)=>db.set(k,v)},
+  let persisted=JSON.stringify(records);
+  const Lampa={Plugins:{get:()=>records,save(){saves.push(records.map(x=>x.url));persisted=JSON.stringify(records);}},
+    Storage:{get:(k,d)=>db.has(k)?db.get(k):d,set:(k,v)=>db.set(k,v),value:k=>k==='plugins'?persisted:db.has(k)?JSON.stringify(db.get(k)):''},
     Listener:{follow(){}},Noty:{show:m=>notes.push(m)}};
   vm.runInNewContext(code,{window:win,Lampa,document:{},console,
     Date,Math,Uint8Array,setTimeout(){},clearTimeout(){}});
