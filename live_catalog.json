@@ -72,8 +72,8 @@
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
           "descr": "Синхронизация прогресса через Supabase, NUM, TorrServer и HDRezka PILOT. Universal Sync: необязательная автосверка избранного HDRezka каждые 10 минут; по умолчанию выключена. Автоматическая запись избранного в CUB пока не включена.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@8ee15ed056e2d6ec1311e57a126bf7fe839b463d/lampa-sync-pro.js",
-          "version": "0.1.29"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@0755d4e3b12ddd4654d476bc7bdbfc8b055d9c92/lampa-sync-pro.js",
+          "version": "0.1.30"
         }
       ]
     },
@@ -258,8 +258,8 @@
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
           "descr": "Синхронизация прогресса через Supabase, NUM, TorrServer и HDRezka PILOT. Universal Sync: необязательная автосверка избранного HDRezka каждые 10 минут; по умолчанию выключена. Автоматическая запись избранного в CUB пока не включена.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@8ee15ed056e2d6ec1311e57a126bf7fe839b463d/lampa-sync-pro.js",
-          "version": "0.1.29"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@0755d4e3b12ddd4654d476bc7bdbfc8b055d9c92/lampa-sync-pro.js",
+          "version": "0.1.30"
         }
       ]
     },
@@ -470,10 +470,10 @@
         "path": "lampa-sync-pro.js",
         "ref": "main",
         "owned": true,
-        "sha": "8ee15ed056e2d6ec1311e57a126bf7fe839b463d",
-        "version": "0.1.29",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@8ee15ed056e2d6ec1311e57a126bf7fe839b463d/lampa-sync-pro.js",
-        "published_at": "2026-12-08T13:01:44Z"
+        "sha": "0755d4e3b12ddd4654d476bc7bdbfc8b055d9c92",
+        "version": "0.1.30",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@0755d4e3b12ddd4654d476bc7bdbfc8b055d9c92/lampa-sync-pro.js",
+        "published_at": "2026-12-08T18:37:46Z"
       }
     },
     "registered": {
@@ -1021,6 +1021,11 @@
           "sha": "8ee15ed056e2d6ec1311e57a126bf7fe839b463d",
           "version": "0.1.29",
           "published_at": "2026-12-08T13:01:44Z"
+        },
+        {
+          "sha": "0755d4e3b12ddd4654d476bc7bdbfc8b055d9c92",
+          "version": "0.1.30",
+          "published_at": "2026-12-08T18:37:46Z"
         }
       ]
     },
@@ -1100,10 +1105,10 @@
       },
       "Lampa Sync Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T18:38:42Z"
       }
     },
-    "last_checked_at": "2026-12-08T18:38:27Z",
+    "last_checked_at": "2026-12-08T18:38:44Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "1145756c88af5899b917c60dba9083627cc86da8",
@@ -1119,7 +1124,7 @@
         }
       ]
     },
-    "catalog_revision": 24,
-    "catalog_content_id": "78927bcb77c598beb7cfb82fca347d748d86225c0d654e5b83c827c2e4dbf80c"
+    "catalog_revision": 25,
+    "catalog_content_id": "a10eee809848bde07c5b33fdbc385fa8fd1865f77916009137661b355a64936c"
   }
 }
