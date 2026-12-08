@@ -162,6 +162,23 @@
     if(!validRevision(value)||value<floor.revision || value===floor.revision && floor.id)return;
     try{if(Lampa.Storage)Lampa.Storage.set(CATALOG_FLOOR_KEY,{revision:value,id:id});}catch(e){}
   }
+  // CatalogManager publishes a candidate pointer without replacing a newer
+  // cached candidate already verified by the independent bootstrap.
+  function rememberNextRuntime(entry,metadata) {
+    var key='alexgood321_store_boot_checked_release_v1';
+    try{
+      if(!Lampa.Storage||!entry||!semanticVersion(entry.version)||!/^[a-f0-9]{40}$/i.test(entry.sha||''))return;
+      var saved=Lampa.Storage.get(key,null);
+      var revision=metadata&&metadata.catalog_revision;
+      if(saved&&saved.version&&isVersionNewer(entry.version,saved.version))return;
+      if(saved&&validRevision(saved.revision)&&(!validRevision(revision)||revision<saved.revision))return;
+      if(saved&&saved.version===entry.version&&saved.sha!==entry.sha&&
+         (!validRevision(revision)||validRevision(saved.revision)&&revision<=saved.revision))return;
+      var value={sha:entry.sha,version:entry.version};
+      if(validRevision(revision)){value.revision=revision;value.content_id=metadata.catalog_content_id;}
+      if(JSON.stringify(saved)!==JSON.stringify(value))Lampa.Storage.set(key,value);
+    }catch(error){console.warn('[My Store] Cache next runtime:',error);}
+  }
   var UPDATE_BACKUP_KEY = 'alexgood321_store_update_backup';
   var AUTO_KEY = 'alexgood321_store_auto_update';
   // Device-local opt-in; the button is never enabled automatically.
@@ -277,11 +294,7 @@
             isVersionNewer(currentRuntime.version,storeRevision.version) ||
             (storeRevision.version === currentRuntime.version &&
               storeRevision.sha !== currentRuntime.sha))) {
-        try {
-          if (Lampa.Storage && typeof Lampa.Storage.set === 'function')
-            Lampa.Storage.set('alexgood321_store_boot_checked_release_v1',
-              {sha:storeRevision.sha,version:storeRevision.version});
-        } catch (error) {console.warn('[My Store] Cache next runtime:',error);}
+        if(releaseIsFresh('My Store'))rememberNextRuntime(storeRevision,data.meta);
       }
       for (var g = 0; g < data.results.length; g++) {
         var items = data.results[g].results || [];
@@ -491,7 +504,7 @@
   // commit synchronously, so do not clear a journal or claim success until
   // the localStorage copy is observable. Legacy hosts exposing Storage.value
   // without localStorage may supply an independent synchronous adapter.
-  var recoveryRequired=false;
+  var recoveryRequired=false, lastWriteError='';
   var StorageManager={
     raw:function(key){
       if(window.localStorage && typeof window.localStorage.getItem==='function')
@@ -589,6 +602,7 @@
     updateWriteBusy=true;
     var prepared=false, mutated=false, previousBackup=null;
     try {
+      lastWriteError='';
       StorageManager.verifyPlugins();
       if(backupKey)previousBackup=StorageManager.read(backupKey);
       var journal={at:Date.now(),items:entries.map(function(e){
@@ -618,6 +632,7 @@
       }else if(prepared){
         try {clearUpdateJournal();}catch(ignored){recoveryRequired=true;}
       }
+      lastWriteError=String(error && error.message || error);
       console.warn('[My Store] Link transaction failed:',error);
       return false;
     }finally{updateWriteBusy=false;}
@@ -795,6 +810,8 @@
     var unknown = [];
     var pending = [], blocked=[], unverifiedSources=[];
     function report(message) {
+      var authorUpdates=Object.keys(publisherChangesThisSession).filter(function(n){var m=LIVE_META[n];return m&&findInstalled(n,m)&&publisherChangesThisSession[n]===m.sha;});
+      if(authorUpdates.length)message+=' Новые ревизии авторов: '+authorUpdates.slice(0,4).join(', ')+'. Ссылки не требуют замены; запуск новой сборки не подтверждён.';
       if(unverifiedSources.length)message+=' Не проверены источники: '+unverifiedSources.slice(0,4).join(', ')+(unverifiedSources.length>4?' и ещё '+(unverifiedSources.length-4):'')+'.';
       if(unknown.length && (available.length||manualPinCandidates.length||blocked.length))message+=' Не подтверждена установленная сборка: '+unknown.slice(0,4).join(', ')+'.';
       notice(message + (pending.length ? ' Ожидают перезапуска Lampa: ' + pending.slice(0,4).join(', ') + '.' : '') + (blocked.length?' Найдены, но установка пока не подтверждена: '+blocked.slice(0,4).join(', ')+'.':''));
@@ -1814,6 +1831,10 @@
            displayTime(Date.parse(device.last_central_sync || '') || 0)},
         {title:'Источник каталога',subtitle:LAST_LIVE_URL||'Не подтверждён'},
         {title:'Разрешение обновлений',subtitle:updateBlockReason()||'Разрешено'},
+        {title:'Постоянное хранилище',subtitle:StorageManager.supported()?'Прямое чтение доступно':'Независимое чтение недоступно'},
+        {title:'Последняя ошибка записи',subtitle:lastWriteError||'Нет ошибок в текущем сеансе'},
+        {title:'Ревизия каталога',subtitle:String(LIVE_DATA&&LIVE_DATA.meta&&LIVE_DATA.meta.catalog_revision||'Не определена')},
+        {title:'Проверка источников',subtitle:Object.keys(latest).filter(function(n){return !releaseIsFresh(n);}).join(', ')||'Все источники проверены'},
         {title:'Подтверждение запуска плагинов',subtitle:Object.keys(latest).filter(function(n){
           var state=updateState(n);return state && latest[n].owned && state.runtimeStatus==='unconfirmed';
         }).join(', ')||'Запуск установленных активных собственных плагинов подтверждён'},
@@ -1880,6 +1901,7 @@
   // v2 retries outstanding releases once: v1 could checkpoint a failed
   // toast before the notification renderer was ready.
   var UPDATE_NOTICE_SHA_KEY = 'alexgood321_store_notice_sha_v2';
+  var publisherChangesThisSession={};
   var undeliveredAppliedNotices = {};
   function showReleaseNotice(message) {
     try {
@@ -1950,6 +1972,7 @@
         } else if (previous.sha !== meta.sha &&
             !isVersionNewer(meta.version,previous.version)) {
           publisherChanged = true;
+          publisherChangesThisSession[name]=meta.sha;
         }
       }
       if (!retryApplied && seen[name] === meta.sha) {
@@ -1981,7 +2004,7 @@
     if (publisher.length) messages.push('Новые ревизии у авторов: ' +
       publisher.slice(0,4).join(', ') +
       (publisher.length > 4 ? ' и ещё ' + (publisher.length - 4) : '') +
-      '. Ссылки сохранены; для применения перезапустите Lampa.');
+      '. Ссылки авторов не изменены; перезапуск может загрузить новую сборку, её исполнение не подтверждено.');
     var delivered = messages.length && showReleaseNotice(
       (fallback ? 'Резервный каталог. ' : '') + messages.join(' ') +
       (fallback ? ' Автоматическая установка отложена до проверки основного источника.' : ''));
@@ -2217,7 +2240,8 @@
       var expected = info.repo && info.path ?
         (info.repo + '/' + info.path).toLowerCase() : installedGithubKey(info.link);
       if ((info.link && normalized(info.link) === key) ||
-          (identity && expected && identity === expected))
+          (identity && expected && identity === expected) ||
+          (name==='My Store' && (identity==='alexgood321/store/my_store_loader.js'||identity==='alexgood321/store/my_store_live.js')))
         return {name:name, latest:info};
     }
     return null;
@@ -2299,10 +2323,14 @@
       var pin = immutablePin(url);
       var pinnedOld = match && match.name!=='My Store' && pin && available.sha && available.sha.indexOf(pin[1].toLowerCase()) !== 0;
       var executingOlder = match && isVersionNewer(runningVersion(match.name), available.version);
-      var manualPin = match && canPinVerifiedRelease(match.name, available);
-      newer = Boolean(pinnedOld || isVersionNewer(found, available.version) ||
-        executingOlder || manualPin);
-      if (newer) {
+      var decision=match&&updateState(match.name);
+      var actual=actualInstalledRecord(url);
+      var chosen=match&&findInstalled(match.name,available);
+      var manualPin=decision&&decision.canPin;
+      newer=Boolean(decision&&!decision.ahead&&(!actual||actual===chosen)&&
+        (decision.outdated||decision.canRestart||decision.canLoaderUpdate||manualPin));
+      if(decision&&decision.canLoaderUpdate)text+=' · Доступен загрузчик '+(LIVE_DATA.meta.loader.version||'');
+      if (newer && !(decision&&decision.canLoaderUpdate)) {
         if (manualPin && !pinnedOld && !executingOlder &&
             !isVersionNewer(found, available.version))
           text += ' · Можно закрепить проверенную сборку ' + available.version;
