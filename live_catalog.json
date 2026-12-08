@@ -29,9 +29,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@34770c0e0ba9e49a1244bd1a61a88c54a3a545c6/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@c583b47540fd095e994bb904f05565036e7a777c/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.22"
+          "version": "1.7.23"
         },
         {
           "name": "Lampa Shield Ads",
@@ -72,8 +72,8 @@
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
           "descr": "Universal Sync: новые закладки HDRezka → CUB, наблюдение истории и отдельный пилот обычной истории CUB. Таймкод и подробная история сайта не подменяются. Синхронизация прогресса через Supabase.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@8cc598ae977a9eabcb8e4f5eb4f9806c20683f01/lampa-sync-pro.js",
-          "version": "0.1.34"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@1ae0fb375c04be307eebd714106eaf506fe6ba75/lampa-sync-pro.js",
+          "version": "0.1.35"
         }
       ]
     },
@@ -124,9 +124,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@34770c0e0ba9e49a1244bd1a61a88c54a3a545c6/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@c583b47540fd095e994bb904f05565036e7a777c/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.22"
+          "version": "1.7.23"
         },
         {
           "name": "KinoPub Pro",
@@ -258,8 +258,8 @@
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
           "descr": "Universal Sync: новые закладки HDRezka → CUB, наблюдение истории и отдельный пилот обычной истории CUB. Таймкод и подробная история сайта не подменяются. Синхронизация прогресса через Supabase.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@8cc598ae977a9eabcb8e4f5eb4f9806c20683f01/lampa-sync-pro.js",
-          "version": "0.1.34"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@1ae0fb375c04be307eebd714106eaf506fe6ba75/lampa-sync-pro.js",
+          "version": "0.1.35"
         }
       ]
     },
@@ -320,10 +320,10 @@
         "path": "rezka.js",
         "ref": "main",
         "owned": true,
-        "sha": "34770c0e0ba9e49a1244bd1a61a88c54a3a545c6",
-        "version": "1.7.22",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@34770c0e0ba9e49a1244bd1a61a88c54a3a545c6/rezka.js",
-        "published_at": "2026-12-08T19:32:54Z"
+        "sha": "c583b47540fd095e994bb904f05565036e7a777c",
+        "version": "1.7.23",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@c583b47540fd095e994bb904f05565036e7a777c/rezka.js",
+        "published_at": "2026-12-08T20:06:03Z"
       },
       "Torrent Styles": {
         "repo": "Alexgood321/store",
@@ -470,10 +470,10 @@
         "path": "lampa-sync-pro.js",
         "ref": "main",
         "owned": true,
-        "sha": "8cc598ae977a9eabcb8e4f5eb4f9806c20683f01",
-        "version": "0.1.34",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@8cc598ae977a9eabcb8e4f5eb4f9806c20683f01/lampa-sync-pro.js",
-        "published_at": "2026-12-08T19:40:02Z"
+        "sha": "1ae0fb375c04be307eebd714106eaf506fe6ba75",
+        "version": "0.1.35",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@1ae0fb375c04be307eebd714106eaf506fe6ba75/lampa-sync-pro.js",
+        "published_at": "2026-12-08T20:06:49Z"
       }
     },
     "registered": {
@@ -726,6 +726,11 @@
           "sha": "34770c0e0ba9e49a1244bd1a61a88c54a3a545c6",
           "version": "1.7.22",
           "published_at": "2026-12-08T19:32:54Z"
+        },
+        {
+          "sha": "c583b47540fd095e994bb904f05565036e7a777c",
+          "version": "1.7.23",
+          "published_at": "2026-12-08T20:06:03Z"
         }
       ],
       "Torrent Styles": [
@@ -1061,6 +1066,11 @@
           "sha": "8cc598ae977a9eabcb8e4f5eb4f9806c20683f01",
           "version": "0.1.34",
           "published_at": "2026-12-08T19:40:02Z"
+        },
+        {
+          "sha": "1ae0fb375c04be307eebd714106eaf506fe6ba75",
+          "version": "0.1.35",
+          "published_at": "2026-12-08T20:06:49Z"
         }
       ]
     },
@@ -1068,82 +1078,82 @@
     "verification": {
       "SURS Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "Home Categories Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "NUM Series Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "HDREZKA": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:42:13Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "Torrent Styles": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "Navigation Bar": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "Продолжить просмотр": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "Онлайн Мод": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "Рейтинг КиноПоиск и IMDb": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "Настройка шапки": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "TraktTV": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "EasyTorrent": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "My Store": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "Lampa Shield Ads": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "LGBT Unblock": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "KinoPub Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "KP Rating Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "TorrServer Switch Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:25:38Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       },
       "Lampa Sync Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T19:42:13Z"
+        "checked_at": "2026-12-08T20:07:54Z"
       }
     },
-    "last_checked_at": "2026-12-08T19:42:16Z",
+    "last_checked_at": "2026-12-08T20:07:57Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "1145756c88af5899b917c60dba9083627cc86da8",
@@ -1159,7 +1169,7 @@
         }
       ]
     },
-    "catalog_revision": 29,
-    "catalog_content_id": "7fb3dae4c6fae2542dd48d7f40ef532800220b3a319394f018355994b17011c8"
+    "catalog_revision": 30,
+    "catalog_content_id": "8eab68ef93ba55140da7967b21209db09442c39c7f771db15bd1d01c2c6e32e0"
   }
 }
