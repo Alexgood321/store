@@ -45,7 +45,7 @@
           "author": "Alexgood321",
           "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
           "descr": "Персональный магазин Lampa: установка расширений, проверка версий, обновления, журнал изменений и управление устройством.",
-          "version": "3.7.15"
+          "version": "3.8.0"
         },
         {
           "name": "KinoPub Pro",
@@ -410,10 +410,10 @@
         "path": "my_store_runtime.js",
         "ref": "main",
         "owned": false,
-        "sha": "1a379641a64071c99abed5df07f9f28af4fc158e",
-        "version": "3.7.15",
+        "sha": "55f372334ecea2a7edd223f8d7b474cd1171c944",
+        "version": "3.8.0",
         "link": "https://cdn.jsdelivr.net/gh/Alexgood321/store@main/my_store_loader.js",
-        "published_at": "2026-12-07T16:28:59Z"
+        "published_at": "2026-12-08T11:46:14Z"
       },
       "Lampa Shield Ads": {
         "repo": "Alexgood321/lampa-plugins",
@@ -819,6 +819,11 @@
           "sha": "1a379641a64071c99abed5df07f9f28af4fc158e",
           "version": "3.7.15",
           "published_at": "2026-12-07T16:28:59Z"
+        },
+        {
+          "sha": "55f372334ecea2a7edd223f8d7b474cd1171c944",
+          "version": "3.8.0",
+          "published_at": "2026-12-08T11:46:14Z"
         }
       ],
       "Lampa Shield Ads": [
@@ -1003,94 +1008,98 @@
     "verification": {
       "SURS Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "Home Categories Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "NUM Series Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "HDREZKA": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "Torrent Styles": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "Navigation Bar": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "Продолжить просмотр": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "Онлайн Мод": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "Рейтинг КиноПоиск и IMDb": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "Настройка шапки": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "TraktTV": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "EasyTorrent": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "My Store": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:57Z"
       },
       "Lampa Shield Ads": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "LGBT Unblock": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "KinoPub Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "KP Rating Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "TorrServer Switch Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       },
       "Lampa Sync Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T08:40:42Z"
+        "checked_at": "2026-12-08T11:48:55Z"
       }
     },
-    "last_checked_at": "2026-12-08T08:40:43Z",
+    "last_checked_at": "2026-12-08T11:48:56Z",
     "loader": {
       "path": "my_store_loader.js",
-      "sha": "9ef8a5550f09a5ff44899bb72c752ee0611c1c77",
-      "version": "1.2.0",
+      "sha": "1145756c88af5899b917c60dba9083627cc86da8",
+      "version": "1.3.0",
       "history": [
         {
           "sha": "9ef8a5550f09a5ff44899bb72c752ee0611c1c77",
           "version": "1.2.0"
+        },
+        {
+          "sha": "1145756c88af5899b917c60dba9083627cc86da8",
+          "version": "1.3.0"
         }
       ]
     },
-    "catalog_revision": 19,
-    "catalog_content_id": "3fe0a8100086717a4c576d9838a56a353f1a01cedcd3c9e7e0ca6c143ce83752"
+    "catalog_revision": 21,
+    "catalog_content_id": "631772a478d348d29276e6f64c79739101c9150a40ae93c10abd78e1bd6aff16"
   }
 }
