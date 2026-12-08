@@ -22,6 +22,7 @@
   var pendingBuild = window.__AlexgoodStoreBootCandidate || {};
   // Reject a late script belonging to a loader attempt that has been superseded.
   if(runtimeSHA && pendingBuild.sha && runtimeSHA.toLowerCase()!==String(pendingBuild.sha).toLowerCase()) return;
+  if(pendingBuild.version && pendingBuild.version!==CONFIG.version)return;
   window.__alexgood321_personal_store_runtime_loaded = true;
   if (!runtimeSHA && /^[a-f0-9]{40}$/i.test(pendingBuild.sha || ''))
     runtimeSHA = pendingBuild.sha;
@@ -276,7 +277,7 @@
         }
       }
       if(!newerGeneration && requestSerial<acceptedRequestSerial && incomingStamp<=previousStamp) return false;
-      acceptedRequestSerial=requestSerial;
+      acceptedRequestSerial=Math.max(acceptedRequestSerial,requestSerial);
       if(i===0)rememberCatalogRevision(incomingRevision,String(data.meta.catalog_content_id||''));
       LIVE_DATA = data;
       LAST_LIVE_URL = url;
@@ -470,7 +471,7 @@
     var pinned = immutablePin(url);
     // A previous immutable commit is outdated even if no version string is declared.
     if (pinned) return installedGithubKey(url)===(meta.repo+'/'+meta.path).toLowerCase() &&
-      meta.sha.indexOf(pinned[1].toLowerCase()) !== 0;
+      !currentImmutableIdentity(name,meta,url);
 
     // A floating URL can serve the latest JS while this Lampa session still
     // runs an older build. The executed version is stronger evidence than
@@ -971,7 +972,8 @@
   // An up-to-date saved plugin URL is not proof that its JS is running.
   // Offer a restart action instead of misleadingly saying no update exists.
   function pluginNeedsActivation(name, meta, installed) {
-    if (!meta || !installed || !installed.url || installed.url !== meta.link ||
+    if (!meta || !installed || !installed.url || !(installed.url===meta.link ||
+        name!=='My Store' && currentImmutableIdentity(name,meta,installed.url)) ||
         installed.status === 0 || installed.status === '0' ||
         installed.status === false) return false;
     var running = runningVersion(name);
@@ -994,14 +996,21 @@
   // already verified immutable release URL. A publisher-owned floating URL
   // has no local immutable identity and must not be reported as a verified
   // installed build merely because the publisher's catalog is current.
+  function currentImmutableIdentity(name,info,url){
+    var pin=immutablePin(url);
+    if(!pin||!info||!info.sha||installedGithubKey(url)!==
+       (String(info.repo||'')+'/'+String(info.path||'')).toLowerCase()||
+       String(info.sha).toLowerCase().indexOf(pin[1].toLowerCase())!==0)return false;
+    // A shortened commit must be unambiguous in verified catalog history.
+    if(pin[1].length===40)return true;
+    var history=LIVE_DATA&&LIVE_DATA.meta&&LIVE_DATA.meta.history&&LIVE_DATA.meta.history[name]||[];
+    return history.filter(function(e){return e.sha&&e.sha.toLowerCase().indexOf(pin[1].toLowerCase())===0;}).length===1;
+  }
   function releaseEvidence(name,info,installed,saved,running) {
     var url=String(installed.url||'');
     if(name==='My Store')return running?'runtime-known':'unresolved';
     var pin=immutablePin(url);
-    var sameIdentity=installedGithubKey(url)===(String(info.repo||'')+'/'+String(info.path||'')).toLowerCase();
-    if(pin && sameIdentity && info.sha &&
-        String(info.sha).toLowerCase().indexOf(pin[1].toLowerCase())===0)
-      return 'current-pin';
+    if(currentImmutableIdentity(name,info,url))return 'current-pin';
     if(!info.owned && !pin && normalized(url)===normalized(info.link))
       return 'publisher';
     if(semanticVersion(saved)||semanticVersion(running))return 'version-known';
@@ -1955,8 +1964,7 @@
       }
       var retryApplied = undeliveredAppliedNotices[name] === meta.sha;
       if (undeliveredAppliedNotices[name] && !retryApplied) delete undeliveredAppliedNotices[name];
-      var needsRestart = installed.url === meta.link && running &&
-        isVersionNewer(running, meta.version);
+      var needsRestart = pluginNeedsActivation(name,meta,installed);
       if (name === 'My Store' && needsCoreReload()) needsRestart = true;
       // Third-party GitHub Pages links deliberately retain their publisher
       // origin. Observe verified source revisions even when the URL is stable.
@@ -3316,6 +3324,7 @@
     if (initialized) return;
     var currentCandidate=window.__AlexgoodStoreBootCandidate || {};
     if(runtimeSHA && currentCandidate.sha && runtimeSHA.toLowerCase()!==String(currentCandidate.sha).toLowerCase())return;
+    if(currentCandidate.version && currentCandidate.version!==CONFIG.version)return;
     initialized = true;
     recoverLinkTransaction();
     register();
