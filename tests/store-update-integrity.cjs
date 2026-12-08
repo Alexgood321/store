@@ -9,10 +9,10 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const end=runtime.lastIndexOf('})();');
 const code=runtime.slice(0,end)+
 'window.qa={set:function(c,f){LIVE_DATA=c;LIVE_META=c.meta.tracked;LAST_LIVE_URL=(f?CONFIG.fallback:CONFIG.catalog)+"?_test=1";lastLiveLoadAt=Date.now();},'+
-'state:updateState,report:notifyGitHubCheck,show:showUpdateCenter,replace:replaceInstalled,rollback:rollbackUpdate,auto:updateInstalledAutomatically,'+
+'state:updateState,report:notifyGitHubCheck,pin:canPinVerifiedRelease,show:showUpdateCenter,replace:replaceInstalled,rollback:rollbackUpdate,auto:updateInstalledAutomatically,'+
 'loader:loaderUpdateTarget,updateLoader:updateLoaderLink,plan:getSafeBatchPlan,saveBatch:saveSafeBatch,'+
 'check:loadLive,active:function(){return versionActive},pending:function(){return Object.keys(versionRequests).length},'+
-'request:requestVersion,version:isVersionNewer,parse:parseSourceVersion,current:function(n){return LIVE_META[n].version;},recover:recoverLinkTransaction,status:installedStatus};'+runtime.slice(end);
+'request:requestVersion,version:isVersionNewer,parse:parseSourceVersion,current:function(n){return LIVE_META[n].version;},recover:recoverLinkTransaction,status:installedStatus,recovery:recoveryPending};'+runtime.slice(end);
 const name='HDREZKA', latest=original.meta.tracked[name];
 const prev=original.meta.history[name].filter(x=>x.version!==latest.version).at(-1);
 assert.ok(prev);
@@ -21,11 +21,12 @@ const backupKey='alexgood321_store_update_backup', journalKey='alexgood321_updat
 function setup(options={}){
   const catalog=clone(original);
   catalog.meta.last_checked_at=new Date().toISOString();
+  for(const entry of Object.values(catalog.meta.verification||{}))entry.checked_at=catalog.meta.last_checked_at;
   const installed=clone(options.installed||[{url:oldURL,status:1}]);
   let disk=clone(installed),saves=0,seq=0;
   const timers=new Map(),storage=new Map(),requests=[],menus=[],notices=[];
-  const win={appready:false};
-  const Lampa={Plugins:{get:()=>installed,save(){saves++;disk=clone(installed);}},
+  const win={appready:false,localStorage:{getItem:k=>k==='plugins'?JSON.stringify(disk):storage.has(k)?JSON.stringify(storage.get(k)):null}};
+  const Lampa={Plugins:{get:()=>installed,save(){saves++;if(!options.silentSave)disk=clone(installed);}},
     Storage:{get:(k,d)=>storage.has(k)?storage.get(k):d,set:(k,v)=>{if(options.failKey===k)throw Error('Storage write failure');storage.set(k,clone(v));}},
     Select:{show:m=>menus.push(m)},Noty:{show:m=>notices.push(m)},Listener:{follow(){}},
     Reguest:function(){this.native=(url,ok,fail)=>requests.push({url,ok,fail});
