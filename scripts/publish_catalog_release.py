@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish verified My Store catalog changes with an automatic runtime version bump.
+"""Publish independent catalog updates and explicitly versioned runtime releases.
 
 The runtime and its pinned commit SHA cannot be committed together: a commit
 cannot reference its own SHA. Publication therefore uses two commits:
@@ -295,6 +295,13 @@ def publish_once() -> bool:
     # A previous attempt pushed the runtime but not the manifest/catalog.
     # Finalize it, never create another runtime version in this state.
     if pending:
+        previous_version = current_manifest.get("version", "0.0.0")
+        if tuple(map(int,current_runtime.split("."))) <= tuple(map(int,previous_version.split("."))):
+            # Commit identity may change without changes to the runtime blob.
+            if git("show", current_manifest["sha"] + ":" + RUNTIME).stdout != (ROOT / RUNTIME).read_text(encoding="utf-8"):
+                raise ValueError("Changed runtime requires an explicit higher version")
+            latest_sha = current_manifest["sha"]
+            latest_date = read_json(CATALOG)["meta"]["tracked"]["My Store"]["published_at"]
         python_sync()
         immutable_artifact(latest_sha, RUNTIME)
         pin_runtime(latest_sha, latest_date, current_runtime, loader_release())
@@ -312,39 +319,23 @@ def publish_once() -> bool:
         print("Finalized pending My Store", current_runtime, latest_sha)
         return True
 
+    # Catalog changes are data, not runtime releases. Preserve the current
+    # immutable runtime pointer even if a different plugin changes.
     before = read_json(CATALOG)
-    published = catalog_at_last_release()
     python_sync()
     after = read_json(CATALOG)
-    material = (catalog_material_changed(before, after, published) or
-                changed_sources_since_runtime(latest_sha))
-    if not material:
-        if stage_and_commit("chore(catalog): refresh verified revisions", CATALOG):
-            if not push():
-                return False
-            purge_catalog()
-            print("Catalog heartbeat synchronized without runtime bump")
-        else:
-            print("No changes to catalog or runtime")
-        return True
-
-    new = bump_runtime_and_seed()
-    stage_and_commit("release(store): bump My Store to " + new, RUNTIME, SEED)
-    if not push():
-        return False
-
-    # This commit is the immutable runtime release. It is now safe to point the
-    # manifest and catalog at it; no self-referential Git SHA is necessary.
-    latest_sha, latest_date = last_runtime_commit()
-    python_sync()
-    immutable_artifact(latest_sha, RUNTIME)
-    pin_runtime(latest_sha, latest_date, new, loader_release())
-    stage_and_commit("release(store): pin My Store " + new + " and sync catalog",
-                     CATALOG, MANIFEST)
-    if not push():
-        return False
-    purge_catalog()
-    print("Published My Store", new, "runtime", latest_sha)
+    old_loader = before.get("meta", {}).get("loader", {})
+    loader_sha = git("log", "-1", "--format=%H", "--", LOADER).stdout.strip()
+    if old_loader.get("sha") != loader_sha:
+        loader = loader_release()
+        pin_runtime(latest_sha, latest_date, current_runtime, loader)
+    if stage_and_commit("chore(catalog): refresh verified revisions", CATALOG, MANIFEST):
+        if not push():
+            return False
+        purge_catalog()
+        print("Catalog synchronized; runtime remains", current_runtime)
+    else:
+        print("No changes to catalog or runtime")
     return True
 
 
