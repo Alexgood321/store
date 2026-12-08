@@ -241,4 +241,44 @@ function setup(options={}){
  assert.equal(e.q.replace(n,true),true);
  assert.equal(e.installed[0].url,m.link);
 }
+{
+ const e=setup({silentSave:true});
+ assert.equal(e.q.replace(name,true),false,'a save returning undefined without persistence is not success');
+ assert.equal(e.installed[0].url,oldURL);
+ assert.equal(e.disk()[0].url,oldURL);
+}
+{
+ const e=setup({installed:[{url:latest.link,status:1}]});
+ e.catalog.meta.verification[name].status='retained';
+ e.q.set(e.catalog);
+ e.q.report([],40);
+ assert.match(e.notices.at(-1),/Не проверены источники: HDREZKA/);
+ assert.doesNotMatch(e.notices.at(-1),/^Проверено\. Новых версий/);
+}
+{
+ for(const host of ['raw.githubusercontent.com','rawcdn.githack.com']){
+   const raw='https://'+host+'/'+latest.repo+'/'+prev.sha+'/'+latest.path;
+   const e=setup({installed:[{url:raw,status:1}]});
+   assert.equal(e.q.state(name).outdated,true);
+   assert.equal(e.q.state(name).canUpdate,true);
+   assert.equal(e.q.pin(name,latest),false);
+   assert.equal(e.requests.length,0);
+   assert.equal(e.q.replace(name,true),true);
+   assert.equal(e.disk()[0].url,latest.link);
+   const unknown=setup({installed:[{url:raw.replace(prev.sha,'f'.repeat(40)),status:1}]});
+   assert.equal(unknown.q.pin(name,latest),false);
+   assert.equal(unknown.q.state(name).canUpdate,false);
+ }
+}
+{
+ // A content generation may advance independently from the overall heartbeat.
+ const newer=clone(original);
+ newer.meta.catalog_revision=(original.meta.catalog_revision||1)+1;
+ newer.meta.catalog_content_id='e'.repeat(64);
+ newer.meta.last_checked_at=new Date(Date.now()-60000).toISOString();
+ const e=setup({response:newer});
+ let result;
+ e.q.check(url=>{result=url},true);
+ assert.match(result,/raw\.githubusercontent\.com/);
+}
 console.log('PASS update integrity: SemVer, backup, rollback, fallback, verification, duplicates, live rows, watchdogs, recovery, stale catalog, loader');
