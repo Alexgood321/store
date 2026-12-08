@@ -29,9 +29,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@1ba4167ed90e5b092be28e4b0fdf6c8a8247e9e3/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@54ae292cb7c8b2199972d6f2f8036db3f56a13aa/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.19"
+          "version": "1.7.20"
         },
         {
           "name": "Lampa Shield Ads",
@@ -71,9 +71,9 @@
         {
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
-          "descr": "Синхронизация прогресса через Supabase, NUM, TorrServer и HDRezka PILOT. Universal Sync: необязательная автосверка избранного HDRezka каждые 10 минут; по умолчанию выключена. Автоматическая запись избранного в CUB пока не включена.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@f98f7d75e2fd28470616d954d69e657075b7e9f6/lampa-sync-pro.js",
-          "version": "0.1.31"
+          "descr": "Синхронизация прогресса через Supabase, NUM, TorrServer и HDRezka. Universal Sync: автосверка и доставка новых закладок HDRezka в CUB после явного включения; точный внешний ID либо ручное подтверждение. История не записывается.",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@c3dbb834f2ba854a9c6f096318db8563262e4c31/lampa-sync-pro.js",
+          "version": "0.1.32"
         }
       ]
     },
@@ -124,9 +124,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@1ba4167ed90e5b092be28e4b0fdf6c8a8247e9e3/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@54ae292cb7c8b2199972d6f2f8036db3f56a13aa/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.19"
+          "version": "1.7.20"
         },
         {
           "name": "KinoPub Pro",
@@ -257,9 +257,9 @@
         {
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
-          "descr": "Синхронизация прогресса через Supabase, NUM, TorrServer и HDRezka PILOT. Universal Sync: необязательная автосверка избранного HDRezka каждые 10 минут; по умолчанию выключена. Автоматическая запись избранного в CUB пока не включена.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@f98f7d75e2fd28470616d954d69e657075b7e9f6/lampa-sync-pro.js",
-          "version": "0.1.31"
+          "descr": "Синхронизация прогресса через Supabase, NUM, TorrServer и HDRezka. Universal Sync: автосверка и доставка новых закладок HDRezka в CUB после явного включения; точный внешний ID либо ручное подтверждение. История не записывается.",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@c3dbb834f2ba854a9c6f096318db8563262e4c31/lampa-sync-pro.js",
+          "version": "0.1.32"
         }
       ]
     },
@@ -320,10 +320,10 @@
         "path": "rezka.js",
         "ref": "main",
         "owned": true,
-        "sha": "1ba4167ed90e5b092be28e4b0fdf6c8a8247e9e3",
-        "version": "1.7.19",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@1ba4167ed90e5b092be28e4b0fdf6c8a8247e9e3/rezka.js",
-        "published_at": "2026-12-08T18:36:30Z"
+        "sha": "54ae292cb7c8b2199972d6f2f8036db3f56a13aa",
+        "version": "1.7.20",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@54ae292cb7c8b2199972d6f2f8036db3f56a13aa/rezka.js",
+        "published_at": "2026-12-08T18:56:29Z"
       },
       "Torrent Styles": {
         "repo": "Alexgood321/store",
@@ -470,10 +470,10 @@
         "path": "lampa-sync-pro.js",
         "ref": "main",
         "owned": true,
-        "sha": "f98f7d75e2fd28470616d954d69e657075b7e9f6",
-        "version": "0.1.31",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@f98f7d75e2fd28470616d954d69e657075b7e9f6/lampa-sync-pro.js",
-        "published_at": "2026-12-08T18:45:44Z"
+        "sha": "c3dbb834f2ba854a9c6f096318db8563262e4c31",
+        "version": "0.1.32",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@c3dbb834f2ba854a9c6f096318db8563262e4c31/lampa-sync-pro.js",
+        "published_at": "2026-12-08T19:01:53Z"
       }
     },
     "registered": {
@@ -507,7 +507,7 @@
         "path": "lampa-sync-pro.js",
         "ref": "main",
         "author": "Alexgood321",
-        "descr": "Синхронизация прогресса через Supabase, NUM, TorrServer и HDRezka PILOT. Universal Sync: необязательная автосверка избранного HDRezka каждые 10 минут; по умолчанию выключена. Автоматическая запись избранного в CUB пока не включена.",
+        "descr": "Синхронизация прогресса через Supabase, NUM, TorrServer и HDRezka. Universal Sync: автосверка и доставка новых закладок HDRezka в CUB после явного включения; точный внешний ID либо ручное подтверждение. История не записывается.",
         "categories": [
           "Мои",
           "Рейтинги и сервисы"
@@ -711,6 +711,11 @@
           "sha": "1ba4167ed90e5b092be28e4b0fdf6c8a8247e9e3",
           "version": "1.7.19",
           "published_at": "2026-12-08T18:36:30Z"
+        },
+        {
+          "sha": "54ae292cb7c8b2199972d6f2f8036db3f56a13aa",
+          "version": "1.7.20",
+          "published_at": "2026-12-08T18:56:29Z"
         }
       ],
       "Torrent Styles": [
@@ -1031,6 +1036,11 @@
           "sha": "f98f7d75e2fd28470616d954d69e657075b7e9f6",
           "version": "0.1.31",
           "published_at": "2026-12-08T18:45:44Z"
+        },
+        {
+          "sha": "c3dbb834f2ba854a9c6f096318db8563262e4c31",
+          "version": "0.1.32",
+          "published_at": "2026-12-08T19:01:53Z"
         }
       ]
     },
@@ -1050,7 +1060,7 @@
       },
       "HDREZKA": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:38:24Z"
+        "checked_at": "2026-12-08T19:06:44Z"
       },
       "Torrent Styles": {
         "status": "verified",
@@ -1110,10 +1120,10 @@
       },
       "Lampa Sync Pro": {
         "status": "verified",
-        "checked_at": "2026-12-08T18:46:36Z"
+        "checked_at": "2026-12-08T19:06:44Z"
       }
     },
-    "last_checked_at": "2026-12-08T18:46:37Z",
+    "last_checked_at": "2026-12-08T19:06:47Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "1145756c88af5899b917c60dba9083627cc86da8",
@@ -1129,7 +1139,7 @@
         }
       ]
     },
-    "catalog_revision": 26,
-    "catalog_content_id": "1cb55b7947e7a7adf89d7cc1482bda3c618c7374a2810a5f9beb378fba1c7a22"
+    "catalog_revision": 27,
+    "catalog_content_id": "f6fb69d997a0b9682f56bab5cd4b02b4a64b39ae1acc648e79933acf721d4ba0"
   }
 }
