@@ -5,7 +5,7 @@
   var CONFIG = {
     id: 'alexgood321_personal_store',
     component: 'alexgood321_personal_store',
-    version: '3.7.15',
+    version: '3.8.0',
     name: 'Мои плагины',
     catalog: 'https://raw.githubusercontent.com/Alexgood321/store/main/live_catalog.json',
     fallback: 'https://cdn.jsdelivr.net/gh/Alexgood321/store@main/live_catalog.json',
@@ -220,14 +220,14 @@
       var previousStamp = LIVE_DATA && LIVE_DATA.meta && Date.parse(LIVE_DATA.meta.last_checked_at);
       var incomingStamp = Date.parse(data.meta.last_checked_at);
       if(!isFinite(incomingStamp) || incomingStamp>Date.now()+5*60*1000)return false;
-      if (isFinite(previousStamp) && (!isFinite(incomingStamp) || incomingStamp < previousStamp))
-        return false;
       // Content revision is independent of the verification heartbeat.
       var previousRevision = LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.catalog_revision;
       var incomingRevision = data.meta.catalog_revision;
       var savedFloor=catalogRevisionFloor();
       var revisionFloor=Math.max(validRevision(previousRevision)?previousRevision:0,savedFloor.revision);
       if(revisionFloor && (!validRevision(incomingRevision) || incomingRevision<revisionFloor))return false;
+      var newerGeneration=validRevision(incomingRevision) && incomingRevision>(validRevision(previousRevision)?previousRevision:0);
+      if(!newerGeneration && isFinite(previousStamp) && incomingStamp<previousStamp)return false;
       if(validRevision(incomingRevision)){
         var incomingID=String(data.meta.catalog_content_id||'');
         if(!/^[a-f0-9]{64}$/.test(incomingID))return false;
@@ -258,7 +258,7 @@
               (!oldEntry.published_at || !nextEntry.published_at || nextEntry.published_at<=oldEntry.published_at))return false;
         }
       }
-      if(requestSerial<acceptedRequestSerial && incomingStamp<=previousStamp) return false;
+      if(!newerGeneration && requestSerial<acceptedRequestSerial && incomingStamp<=previousStamp) return false;
       acceptedRequestSerial=requestSerial;
       if(i===0)rememberCatalogRevision(incomingRevision,String(data.meta.catalog_content_id||''));
       LIVE_DATA = data;
@@ -454,9 +454,10 @@
     if (!item || item.status === 0 || item.status === '0' || item.status === false || item.url === meta.link) return false;
 
     var url = String(item.url);
-    var pinned = url.match(/@([a-f0-9]{7,40})\//i);
+    var pinned = immutablePin(url);
     // A previous immutable commit is outdated even if no version string is declared.
-    if (pinned) return meta.sha.indexOf(pinned[1].toLowerCase()) !== 0;
+    if (pinned) return installedGithubKey(url)===(meta.repo+'/'+meta.path).toLowerCase() &&
+      meta.sha.indexOf(pinned[1].toLowerCase()) !== 0;
 
     // A floating URL can serve the latest JS while this Lampa session still
     // runs an older build. The executed version is stronger evidence than
@@ -613,7 +614,7 @@
     if (!backup || !backup.oldUrl || !backup.newUrl) return false;
     var matches=(Lampa.Plugins.get() || []).filter(function(e){return e && e.url===backup.newUrl;});
     if(matches.length!==1) return false;
-    var pin=String(backup.newUrl).match(/@([a-f0-9]{40})\//i);
+    var pin=immutablePin(backup.newUrl);
     try {if(pin) setReleaseHold(backup.name,pin[1].toLowerCase());}catch(e){return false;}
     if(!writeLinks([{name:backup.name,item:matches[0],from:backup.newUrl,to:backup.oldUrl}])) return false;
     try {Lampa.Storage.set(UPDATE_BACKUP_KEY,null);}catch(e){}
@@ -628,7 +629,7 @@
         version !== meta.version ||
         installedGithubKey(url) !== (meta.repo + '/' + meta.path).toLowerCase())
       return false;
-    var pin = String(url || '').match(/@([a-f0-9]{7,40})\//i);
+    var pin = immutablePin(url);
     if (!pin || meta.sha.indexOf(pin[1].toLowerCase()) === 0) return false;
     var history = LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.history &&
       LIVE_DATA.meta.history[name];
@@ -663,7 +664,7 @@
     if (isVersionNewer(meta.version, current) ||
         isVersionNewer(meta.version, running)) return false;
     return isVersionNewer(current, meta.version) ||
-      (!/@[a-f0-9]{7,40}\//i.test(String(item.url)) &&
+      (!immutablePin(item.url) &&
        installedGithubKey(item.url) ===
          (meta.repo + '/' + meta.path).toLowerCase() &&
        semanticVersion(current) &&
@@ -679,7 +680,7 @@
     var item = findInstalled(name, meta);
     if (!item || !item.url || item.url === meta.link ||
         item.status === 0 || item.status === '0' || item.status === false) return false;
-    if (/@[a-f0-9]{7,40}\//i.test(String(item.url))) return false;
+    if (immutablePin(item.url)) return false;
     if (installedGithubKey(item.url) !==
         (meta.repo + '/' + meta.path).toLowerCase()) return false;
     var current = installedVersion(item.url, meta);
@@ -737,8 +738,9 @@
     var available = [];
     var manualPinCandidates = [];
     var unknown = [];
-    var pending = [], blocked=[];
+    var pending = [], blocked=[], unverifiedSources=[];
     function report(message) {
+      if(unverifiedSources.length)message+=' Не проверены источники: '+unverifiedSources.slice(0,4).join(', ')+(unverifiedSources.length>4?' и ещё '+(unverifiedSources.length-4):'')+'.';
       if(unknown.length && (available.length||manualPinCandidates.length||blocked.length))message+=' Не подтверждена установленная сборка: '+unknown.slice(0,4).join(', ')+'.';
       notice(message + (pending.length ? ' Ожидают перезапуска Lampa: ' + pending.slice(0,4).join(', ') + '.' : '') + (blocked.length?' Найдены, но установка пока не подтверждена: '+blocked.slice(0,4).join(', ')+'.':''));
     }
@@ -751,6 +753,7 @@
       // If auto-update just replaced the URL, it must still be included
       // in the report even though it is no longer considered outdated.
       var state=updateState(name);
+      if(!releaseIsFresh(name))unverifiedSources.push(name);
       if (appliedLookup[name] || state && (state.outdated && state.canUpdate || state.canLoaderUpdate)) {
         available.push(name + ' ' + (info.version || ('rev-' + info.sha.slice(0,8))));
       } else if(state && state.outdated && !state.canPin) {
@@ -787,6 +790,8 @@
         unknown.slice(0,4).join(', ') + (unknown.length>4?' и ещё '+(unknown.length-4):'') + '.');
     } else if (pending.length) {
       report('Ссылки обновлены.');
+    } else if(unverifiedSources.length) {
+      report('По проверенным источникам новых версий для установки не найдено. Проверка не завершена для всех источников.');
     } else {
       report('Проверено. Новых версий для установки не найдено.');
     }
@@ -920,8 +925,7 @@
   function releaseEvidence(name,info,installed,saved,running) {
     var url=String(installed.url||'');
     if(name==='My Store')return running?'runtime-known':'unresolved';
-    var pin=url.match(/@([a-f0-9]{7,40})\//i) ||
-      url.match(/^https:\/\/(?:raw\.githubusercontent\.com|rawcdn\.githack\.com)\/[^/]+\/[^/]+\/([a-f0-9]{7,40})\//i);
+    var pin=immutablePin(url);
     var sameIdentity=installedGithubKey(url)===(String(info.repo||'')+'/'+String(info.path||'')).toLowerCase();
     if(pin && sameIdentity && info.sha &&
         String(info.sha).toLowerCase().indexOf(pin[1].toLowerCase())===0)
@@ -1271,7 +1275,7 @@
       if(matches.length!==1) return false;
       entries.push({name:e.name,item:matches[0],from:e.to,to:e.from});
     }
-    try {entries.forEach(function(e){var pin=String(e.from).match(/@([a-f0-9]{40})\//i);if(pin) setReleaseHold(e.name,pin[1].toLowerCase());});}
+    try {entries.forEach(function(e){var pin=immutablePin(e.from);if(pin) setReleaseHold(e.name,pin[1].toLowerCase());});}
     catch(e){return false;}
     if(!writeLinks(entries)) return false;
     entries.forEach(function(e){recordUpdate(e.name,e.from,e.to,'rollback');});
@@ -1305,7 +1309,7 @@
        installedGithubKey(item.url)!=='alexgood321/store/my_store_loader.js')return null;
     var target='https://cdn.jsdelivr.net/gh/Alexgood321/store@'+loader.sha+'/my_store_loader.js';
     if(item.url===target || matchingInstalled('My Store',meta).some(function(other){return other!==item && other.url===target;}))return null;
-    var pin=String(item.url).match(/@([a-f0-9]{7,40})\//i);
+    var pin=immutablePin(item.url);
     // A different immutable loader can only move forward by a known version.
     if(pin) {
       var history=loader.history||[],old=history.filter(function(e){return e && e.sha && e.sha.indexOf(pin[1].toLowerCase())===0;});
@@ -2050,7 +2054,7 @@
 
   function isFloatingURL(url) {
     return /@(main|master|dev|latest)\//i.test(url) ||
-      !/@[a-f0-9]{7,40}\//i.test(url);
+      !immutablePin(url);
   }
 
   function cachedSourceVersion(url) {
@@ -2166,7 +2170,7 @@
 
   function installedVersion(url, info) {
     // Resolve old pinned revisions via central history, no JS request needed.
-    var pin = String(url || '').match(/@([a-f0-9]{7,40})\//i);
+    var pin = immutablePin(url);
     var keyForHistory = installedGithubKey(url);
     var history = LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.history;
     if (pin && keyForHistory && history) {
@@ -2177,12 +2181,9 @@
             (historicalMeta.repo + '/' + historicalMeta.path).toLowerCase() !== keyForHistory)
           continue;
         var revisions = history[historyName] || [];
-        for (var h = revisions.length - 1; h >= 0; h--) {
-          if (revisions[h].sha &&
-              revisions[h].sha.indexOf(pin[1].toLowerCase()) === 0 &&
-              semanticVersion(revisions[h].version))
-            return String(revisions[h].version);
-        }
+        var matches=revisions.filter(function(entry){return entry.sha && entry.sha.indexOf(pin[1].toLowerCase())===0;});
+        if(matches.length===1 && semanticVersion(matches[0].version))return String(matches[0].version);
+        if(matches.length>1)return '';
         break;
       }
     }
@@ -2193,7 +2194,7 @@
       if (running && running.ready===true && running.version) return running.version;
     }
     var sha = pin;
-    if (info && info.sha && sha && info.sha.indexOf(sha[1].toLowerCase()) === 0)
+    if (info && info.sha && sha && installedGithubKey(url)===(info.repo+'/'+info.path).toLowerCase() && info.sha.indexOf(sha[1].toLowerCase()) === 0)
       return info.version || '';
     var cached = cachedSourceVersion(url);
     if (cached === null) requestVersion(url);
@@ -2240,7 +2241,7 @@
     if (found === null && guessed) text += ' (в ссылке указано ' + guessed + ')';
     var newer = false;
     if (available && available.version) {
-      var pin = String(url).match(/@([a-f0-9]{7,40})\//i);
+      var pin = immutablePin(url);
       var pinnedOld = match && match.name!=='My Store' && pin && available.sha && available.sha.indexOf(pin[1].toLowerCase()) !== 0;
       var executingOlder = match && isVersionNewer(runningVersion(match.name), available.version);
       var manualPin = match && canPinVerifiedRelease(match.name, available);
@@ -2261,6 +2262,12 @@
 
   // Identify our own extensions by publisher/path rather than visible card title.
   // This works with @main, old SHA-pinned URLs and anonymous installed cards.
+  function immutablePin(url) {
+    var text=String(url||'').trim().replace(/^http:\/\//i,'https://');
+    if(!installedGithubKey(text))return null;
+    return text.match(/^https:\/\/cdn\.jsdelivr\.net\/gh\/[^/]+\/[^/@]+@([a-f0-9]{7,40})\//i) ||
+      text.match(/^https:\/\/(?:raw\.githubusercontent\.com|rawcdn\.githack\.com)\/[^/]+\/[^/]+\/([a-f0-9]{7,40})\//i);
+  }
   function installedGithubKey(url) {
     var text=String(url || '').trim().toLowerCase()
       .replace(/^http:\/\//,'https://').replace(/[?#].*$/,'');
