@@ -8,6 +8,7 @@ const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'my_store_runtime.js'), 'utf8');
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'live_catalog.json'), 'utf8'));
 catalog.meta.last_checked_at = new Date().toISOString();
+for(const v of Object.values(catalog.meta.verification||{}))v.checked_at=catalog.meta.last_checked_at;
 const meta = catalog.meta.tracked['SURS Pro'];
 assert.match(meta.version, /^\d+\.\d+\.\d+$/, 'SURS release uses semantic versioning');
 assert.equal(catalog.meta.history['SURS Pro'].at(-1).sha,meta.sha,
@@ -31,6 +32,7 @@ const floating = 'https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@main/sur
 let installed = [{url:floating, status:1}];
 let running = '4.0.12';
 let saves = 0;
+let persisted=JSON.stringify(installed);
 const menus = [];
 const notices = [];
 const db = new Map();
@@ -39,10 +41,11 @@ db.set('alexgood321_installed_version_cache_v1', {
 });
 const window = {appready:false,LampaShelfManager:{version:running}};
 const Lampa = {
-  Plugins:{get:()=>installed, save:()=>{saves++;}},
+  Plugins:{get:()=>installed, save:()=>{saves++;persisted=JSON.stringify(installed);}},
   Storage:{
     get:(key,fallback)=>db.has(key)?db.get(key):fallback,
-    set:(key,value)=>db.set(key,value)
+    set:(key,value)=>db.set(key,value),
+    value:key=>key==='plugins'?persisted:db.has(key)?JSON.stringify(db.get(key)):''
   },
   Noty:{show:message=>notices.push(message)},
   Select:{show:menu=>menus.push(menu)},
@@ -103,7 +106,7 @@ assert.equal(t.automaticUpgradeIsSafe('SURS Pro',meta),false);
 assert.equal(t.canPinVerifiedRelease('SURS Pro',meta),false);
 
 // Cached @main newer than the central catalog must not be downgraded.
-installed[0].url=floating;
+installed[0].url=floating;persisted=JSON.stringify(installed);
 const cache=db.get('alexgood321_installed_version_cache_v1');
 cache[floating]={version:'99.0.0',time:Date.now()};
 window.LampaShelfManager={version:running};
