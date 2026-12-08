@@ -486,19 +486,67 @@
   // Lampa.Storage.set(key, null) persists the string "null" in localStorage.
   // After restart get() returns that string (not null). Older runtimes then
   // interpret a completed transaction as a pending journal forever.
+  // StorageManager: never treat Lampa's readed[] cache as a durable write.
+  // Its quota fallback uses asynchronous IndexedDB; we cannot verify that
+  // commit synchronously, so do not clear a journal or claim success until
+  // the localStorage copy is observable. Legacy hosts exposing Storage.value
+  // without localStorage may supply an independent synchronous adapter.
+  var recoveryRequired=false;
+  var StorageManager={
+    raw:function(key){
+      if(window.localStorage && typeof window.localStorage.getItem==='function')
+        return window.localStorage.getItem(key);
+      if(Lampa.Storage && typeof Lampa.Storage.value==='function')
+        return Lampa.Storage.value(key,'');
+      throw Error('Independent persistent storage unavailable');
+    },
+    supported:function(){
+      try {this.raw(UPDATE_TRANSACTION_KEY);return true;}catch(error){return false;}
+    },
+    parse:function(value){
+      if(value===null||value===undefined||value==='')return null;
+      if(typeof value==='string'){try{return JSON.parse(value);}catch(error){return value;}}
+      return value;
+    },
+    read:function(key){return this.parse(this.raw(key));},
+    equal:function(key,expected){
+      return JSON.stringify(this.read(key))===JSON.stringify(expected);
+    },
+    write:function(key,value){
+      Lampa.Storage.set(key,value);
+      if(!this.equal(key,value))throw Error('Persistent write not observable: '+key);
+    },
+    verifyPlugins:function(){
+      var disk=this.read('plugins'),memory=Lampa.Plugins.get();
+      if(!Array.isArray(disk)||!Array.isArray(memory)||
+         JSON.stringify(disk)!==JSON.stringify(memory))throw Error('Persistent plugin list differs from memory');
+      return true;
+    },
+    savePlugins:function(){
+      if(Lampa.Plugins.save()===false)throw Error('Plugin save rejected');
+      return this.verifyPlugins();
+    }
+  };
+  function emptyJournal(value) {
+    return value===null||value===undefined||value===false||value===0||
+      value===''||value==='null'||value==='false'||value==='0';
+  }
   function readUpdateJournal() {
-    if(!Lampa.Storage) return false;
-    var value=Lampa.Storage.get(UPDATE_TRANSACTION_KEY,false);
-    if(value===null || value===undefined || value===false || value===0 ||
-       value==='' || value==='null' || value==='false' || value==='0')return false;
-    return value;
+    if(!Lampa.Storage)return false;
+    var memory=Lampa.Storage.get(UPDATE_TRANSACTION_KEY,false);
+    if(StorageManager.supported()){
+      var persisted=StorageManager.read(UPDATE_TRANSACTION_KEY);
+      if(!emptyJournal(persisted))return persisted;
+    }
+    return emptyJournal(memory)?false:memory;
   }
   function clearUpdateJournal() {
-    Lampa.Storage.set(UPDATE_TRANSACTION_KEY,false);
+    StorageManager.write(UPDATE_TRANSACTION_KEY,false);
     if(readUpdateJournal())throw Error('Journal clear not observable');
+    recoveryRequired=false;
   }
   function recoveryPending() {
-    try {return Boolean(readUpdateJournal());}
+    try {return recoveryRequired||Boolean(readUpdateJournal());}
     catch(e){return true;}
   }
   function releaseIsFresh(name) {
@@ -531,66 +579,73 @@
     var holds=Lampa.Storage.get(UPDATE_HOLD_KEY,{}) || {};
     var copy={}; Object.keys(holds).forEach(function(k){copy[k]=holds[k];});
     if (sha) copy[name]=sha; else delete copy[name];
-    Lampa.Storage.set(UPDATE_HOLD_KEY,copy);
+    StorageManager.write(UPDATE_HOLD_KEY,copy);
   }
+  // UpdateManager: validate the saved list, persist a write-ahead journal and
+  // backup, mutate only the planned objects, confirm the actual persisted list.
   function writeLinks(entries, backupKey, backup, rollback) {
-    if (!entries.length || updateWriteBusy || recoveryPending() || !Lampa.Storage ||
-        !Lampa.Plugins || typeof Lampa.Plugins.save !== 'function') return false;
+    if(!entries.length||updateWriteBusy||recoveryPending()||!Lampa.Storage||
+       !Lampa.Plugins||typeof Lampa.Plugins.save!=='function')return false;
     updateWriteBusy=true;
     var prepared=false, mutated=false, previousBackup=null;
     try {
-      if(backupKey)previousBackup=Lampa.Storage.get(backupKey,null);
-      // Preserve the exact old and new URLs before any mutation.
-      Lampa.Storage.set(UPDATE_TRANSACTION_KEY,{at:Date.now(),items:entries.map(function(e){
+      StorageManager.verifyPlugins();
+      if(backupKey)previousBackup=StorageManager.read(backupKey);
+      var journal={at:Date.now(),items:entries.map(function(e){
         return {name:e.name,from:e.from,to:e.to};
-      })});
+      })};
+      // Mark prepared before attempting the write: a host can partially
+      // persist and then throw. Never proceed to changing URLs in that case.
       prepared=true;
-      if (!readUpdateJournal() || !Array.isArray(readUpdateJournal().items)) throw Error('Journal write not observable');
-      if (backupKey) {
-        Lampa.Storage.set(backupKey,backup);
-        if (JSON.stringify(Lampa.Storage.get(backupKey,null))!==JSON.stringify(backup)) throw Error('Backup write not observable');
-      }
+      StorageManager.write(UPDATE_TRANSACTION_KEY,journal);
+      if(backupKey)StorageManager.write(backupKey,backup);
       mutated=true;
-      for(var i=0;i<entries.length;i++) entries[i].item.url=entries[i].to;
-      if(Lampa.Plugins.save()===false) throw Error('Plugin save rejected');
-      var list=Lampa.Plugins.get() || [];
-      if (entries.some(function(e){return !list.some(function(item){return item && item.url===e.to;});}))
-        throw Error('Saved link not observable');
+      for(var i=0;i<entries.length;i++)entries[i].item.url=entries[i].to;
+      StorageManager.savePlugins();
       clearUpdateJournal();
       return true;
     } catch(error) {
-      if(mutated) {
+      if(mutated){
         entries.forEach(function(e){e.item.url=e.from;});
-        try {if(Lampa.Plugins.save()===false)throw Error('Recovery save rejected');if(backupKey)Lampa.Storage.set(backupKey,previousBackup);clearUpdateJournal();}
-        catch(restoreError) {console.warn('[My Store] Recovery required:',restoreError);}
-      } else if(prepared) {
-        try {clearUpdateJournal();}catch(ignored){}
+        try {
+          StorageManager.savePlugins();
+          if(backupKey)StorageManager.write(backupKey,previousBackup===null?false:previousBackup);
+          clearUpdateJournal();
+        }catch(restoreError){
+          recoveryRequired=true;
+          console.warn('[My Store] Recovery required:',restoreError);
+        }
+      }else if(prepared){
+        try {clearUpdateJournal();}catch(ignored){recoveryRequired=true;}
       }
       console.warn('[My Store] Link transaction failed:',error);
       return false;
-    } finally {updateWriteBusy=false;}
+    }finally{updateWriteBusy=false;}
   }
-  // A crash between journal creation and commit is recovered conservatively:
-  // never guess which duplicate or independently changed plugin to modify.
-  function recoverLinkTransaction() {
-    if(!Lampa.Storage || !Lampa.Plugins || !Lampa.Plugins.get || !Lampa.Plugins.save) return;
-    try {
+  function recoverLinkTransaction(){
+    if(!Lampa.Storage||!Lampa.Plugins||!Lampa.Plugins.get||!Lampa.Plugins.save)return;
+    try{
       var journal=readUpdateJournal();
-      if(!journal) {
+      if(!journal){
         if(Lampa.Storage.get(UPDATE_TRANSACTION_KEY,false)==='null')clearUpdateJournal();
         return;
       }
-      if(!Array.isArray(journal.items) || !journal.items.length) return;
-      var list=Lampa.Plugins.get()||[], restore=[];
+      if(!Array.isArray(journal.items)||!journal.items.length)return;
+      var list=Lampa.Plugins.get()||[],restore=[];
       for(var i=0;i<journal.items.length;i++){
-        var entry=journal.items[i],matches=list.filter(function(e){return e && (e.url===entry.from || e.url===entry.to);});
-        if(matches.length!==1) return; // leave journal and inhibit further writes
-        if(matches[0].url===entry.to) restore.push({item:matches[0],entry:entry});
+        var entry=journal.items[i],matches=list.filter(function(e){return e&&(e.url===entry.from||e.url===entry.to);});
+        if(matches.length!==1)return;
+        if(matches[0].url===entry.to)restore.push({item:matches[0],entry:entry});
       }
       restore.forEach(function(r){r.item.url=r.entry.from;});
-      if(restore.length && Lampa.Plugins.save()===false) throw Error('Recovery save rejected');
+      // Even if memory already contains the old URLs, verify disk; previous
+      // save may have failed silently or memory may have been restored alone.
+      if(restore.length)StorageManager.savePlugins();
+      else {
+        try{StorageManager.verifyPlugins();}catch(error){StorageManager.savePlugins();}
+      }
       clearUpdateJournal();
-    }catch(error){console.warn('[My Store] Link recovery pending:',error);}
+    }catch(error){recoveryRequired=true;console.warn('[My Store] Link recovery pending:',error);}
   }
   function recordUpdate(name,from,to,event) {
     try {historyAdd(event || 'link_updated',name,from,to);deviceSet({last_update_at:Date.now()});}
@@ -1623,7 +1678,7 @@
         var saved=plan.items.length ? saveSafeBatch(plan.items) : 0;
         if (saved<0) {
           done();
-          notice('Не удалось сохранить массовое обновление. Ссылки восстановлены.');
+          notice(recoveryPending()?'Не удалось подтвердить запись или откат. Требуется восстановление журнала.':'Не удалось сохранить массовое обновление. Ссылки восстановлены.');
           return;
         }
         if (saved===0 && !corePending && !pendingRestart) {
@@ -1687,7 +1742,7 @@
               notice('Обновлено ссылок: '+count+skippedBatchText(skipped));
               rebootLampa();
             } else if (count < 0)
-              notice('Не удалось сохранить обновления. Ссылки восстановлены.');
+              notice(recoveryPending()?'Не удалось подтвердить запись или откат. Требуется восстановление журнала.':'Не удалось сохранить обновления. Ссылки восстановлены.');
             else
               notice('Обновление отменено: версия или SHA больше не подтверждены.');
           }
