@@ -13,7 +13,6 @@ import copy
 import hashlib
 import datetime as dt
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -57,80 +56,6 @@ def runtime_version(text: str) -> str:
     if not matched or len(VERSION_RE.findall(text)) != 1:
         raise ValueError("Expected exactly one My Store CONFIG.version declaration")
     return ".".join(matched.group(i) for i in (2, 3, 4))
-
-
-def next_version(version: str) -> str:
-    major, minor, patch = (int(part) for part in version.split("."))
-    return f"{major}.{minor}.{patch + 1}"
-
-
-def without_self(catalog: dict) -> dict:
-    """Compare actual catalog/plugin changes; ignore self-pins and heartbeat."""
-    copy_data = copy.deepcopy(catalog)
-    for group in copy_data.get("results", []):
-        group["results"] = [
-            p for p in group.get("results", []) if p.get("name") != "My Store"
-        ]
-    meta = copy_data.get("meta", {})
-    for key in ("tracked", "history", "registered"):
-        if isinstance(meta.get(key), dict):
-            meta[key].pop("My Store", None)
-    for key in ("last_checked_at", "auto_update_installed", "catalog_revision"):
-        meta.pop(key, None)
-    return {
-        "results": copy_data.get("results", []),
-        "tracked": meta.get("tracked", {}),
-        "history": meta.get("history", {}),
-        "registered": meta.get("registered", {}),
-    }
-
-
-def catalog_at_last_release() -> dict:
-    """Compare against the catalog published with the last runtime pin.
-
-    A recovery writer may have already updated live_catalog.json directly.
-    Comparing only before/after sync would miss that material change forever.
-    Use the last manifest commit, ignoring heartbeat and self-pin fields.
-    """
-    sha = git("log", "-1", "--format=%H", "--", MANIFEST).stdout.strip()
-    if not re.fullmatch(r"[a-f0-9]{40}", sha):
-        raise ValueError("Cannot establish last published release baseline")
-    return json.loads(git("show", sha + ":" + CATALOG).stdout)
-
-
-def catalog_material_changed(before: dict, after: dict, published: dict) -> bool:
-    return (without_self(before) != without_self(after) or
-            without_self(published) != without_self(after))
-
-
-def changed_sources_since_runtime(runtime_sha: str) -> bool:
-    result = git("diff", "--name-only", runtime_sha, "HEAD", "--",
-                 SEED, "sync_sources.json", LOADER)
-    return bool(result.stdout.strip())
-
-
-def bump_runtime_and_seed() -> str:
-    path = ROOT / RUNTIME
-    original = path.read_text(encoding="utf-8")
-    old = runtime_version(original)
-    new = next_version(old)
-    major, minor, patch = new.split(".")
-    replacement = rf"\g<1>{major}.{minor}.{patch}\g<5>"
-    updated, count = VERSION_RE.subn(replacement, original)
-    if count != 1 or runtime_version(updated) != new:
-        raise ValueError("My Store runtime version bump failed validation")
-    seed = read_json(SEED)
-    matches = [
-        card for group in seed["results"]
-        for card in group.get("results", [])
-        if card.get("name") == "My Store"
-    ]
-    if len(matches) != 1:
-        raise ValueError("Expected exactly one My Store seed card")
-    matches[0]["version"] = new
-    path.write_text(updated, encoding="utf-8")
-    write_json(SEED, seed)
-    return new
 
 
 def last_runtime_commit() -> tuple[str, str]:
@@ -323,7 +248,6 @@ def publish_once() -> bool:
     # immutable runtime pointer even if a different plugin changes.
     before = read_json(CATALOG)
     python_sync()
-    after = read_json(CATALOG)
     old_loader = before.get("meta", {}).get("loader", {})
     loader_sha = git("log", "-1", "--format=%H", "--", LOADER).stdout.strip()
     if old_loader.get("sha") != loader_sha:
