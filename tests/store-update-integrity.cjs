@@ -281,4 +281,28 @@ function setup(options={}){
  e.q.check(url=>{result=url},true);
  assert.match(result,/raw\.githubusercontent\.com/);
 }
+{
+ const raw='https://raw.githubusercontent.com/'+latest.repo+'/'+latest.sha+'/'+latest.path;
+ const e=setup({installed:[{url:raw,status:1}]});
+ e.win.__AlexgoodPluginRuntime={[latest.repo.toLowerCase()+'/'+latest.path.toLowerCase()]:{ready:true,version:prev.version}};
+ assert.equal(e.q.state(name).releaseStatus,'current-pin');
+ assert.equal(e.q.state(name).canRestart,true);
+ assert.equal(e.q.state(name).canUpdate,false);
+}
+{
+ // Out-of-order callbacks may deliver a higher generation. Do not rewind
+ // the request serial and let a later failure invalidate that accepted data.
+ const e=setup({installed:[{url:latest.link,status:1}]});
+ const previous=clone(e.catalog),next=clone(e.catalog);
+ next.meta.catalog_revision=(previous.meta.catalog_revision||1)+1;
+ next.meta.catalog_content_id='c'.repeat(64);
+ const results=[];
+ e.q.check(u=>results.push(u),true);
+ e.q.check(u=>results.push(u),true);
+ e.requests[1].ok(previous);
+ e.requests[0].ok(next);
+ assert.match(results[0],/raw\.githubusercontent\.com/);
+ assert.match(results[1],/raw\.githubusercontent\.com/);
+ assert.equal(e.q.state(name).releaseStatus,'current-pin');
+}
 console.log('PASS update integrity: SemVer, backup, rollback, fallback, verification, duplicates, live rows, watchdogs, recovery, stale catalog, loader');
