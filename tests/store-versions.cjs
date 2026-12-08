@@ -29,10 +29,11 @@ const oldUrl = 'https://cdn.jsdelivr.net/gh/'+repo+'@'+oldSha+'/'+pathName;
 const newUrl = 'https://cdn.jsdelivr.net/gh/'+repo+'@'+newSha+'/'+pathName;
 const records = [{url:oldUrl,status:1}];
 let saves = 0;
+let persisted=JSON.stringify(records);
 const window = {appready:false,LampaShelfManager:{version:'3.8.2'}};
 const Lampa = {
-  Plugins:{get:()=>records.slice(),save:()=>{saves++;}},
-  Storage:{get:(k,f)=>db.has(k)?db.get(k):f,set:(k,v)=>db.set(k,v)},
+  Plugins:{get:()=>records.slice(),save:()=>{saves++;persisted=JSON.stringify(records);}},
+  Storage:{get:(k,f)=>db.has(k)?db.get(k):f,set:(k,v)=>db.set(k,v),value:k=>k==='plugins'?persisted:db.has(k)?JSON.stringify(db.get(k)):''},
   Noty:{show:()=>{}}
 };
 vm.runInNewContext(instrumented, {window,Lampa,console,Date,Math,Uint8Array});
@@ -69,7 +70,7 @@ check('automatic URL replacement is saved and can be rolled back',()=>{
   assert.equal(records[0].url,oldUrl);
 });
 check('link version differs from currently executing SURS version',()=>{
-  records[0].url=newUrl;
+  records[0].url=newUrl; persisted=JSON.stringify(records);
   assert.match(t.versionText(newUrl,'SURS Pro').text,/Сохранённая ссылка: 3\.8\.3/);
   assert.match(t.versionText(newUrl,'SURS Pro').text,/Запущена: 3\.8\.2/);
   assert.match(t.versionText(newUrl,'SURS Pro').text,/нужен перезапуск Lampa/);
@@ -92,7 +93,7 @@ check('unknown old pin is not automatically replaced; verified old pin remains u
   const currentCatalog=JSON.parse(fs.readFileSync(path.join(__dirname,'..','live_catalog.json'),'utf8'));
   t.setData(currentCatalog);
   const oldUnknown='https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@a6b9df3c48b4678d6b3d040844dd4ee13fa2e5dc/surs.js';
-  records[0].url=oldUnknown;
+  records[0].url=oldUnknown; persisted=JSON.stringify(records);
   assert.equal(t.isUpdateAvailable('SURS Pro'),true);
   assert.equal(t.replaceInstalled('SURS Pro',true),false);
   assert.equal(records[0].url,oldUnknown);
@@ -100,7 +101,7 @@ check('unknown old pin is not automatically replaced; verified old pin remains u
   const old=currentCatalog.meta.history['SURS Pro'].filter(e=>e.sha!==latest.sha).at(-1);
   assert.ok(old,'verified history must contain previous revision');
   window.LampaShelfManager.version=old.version;
-  records[0].url='https://cdn.jsdelivr.net/gh/'+latest.repo+'@'+old.sha+'/'+latest.path;
+  records[0].url='https://cdn.jsdelivr.net/gh/'+latest.repo+'@'+old.sha+'/'+latest.path; persisted=JSON.stringify(records);
   assert.equal(t.isUpdateAvailable('SURS Pro'),true);
   assert.equal(t.replaceInstalled('SURS Pro',true),true);
   assert.equal(records[0].url,latest.link);

@@ -9,10 +9,10 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const end=runtime.lastIndexOf('})();');
 const code=runtime.slice(0,end)+
 'window.qa={set:function(c,f){LIVE_DATA=c;LIVE_META=c.meta.tracked;LAST_LIVE_URL=(f?CONFIG.fallback:CONFIG.catalog)+"?_test=1";lastLiveLoadAt=Date.now();},'+
-'state:updateState,report:notifyGitHubCheck,show:showUpdateCenter,replace:replaceInstalled,rollback:rollbackUpdate,auto:updateInstalledAutomatically,'+
+'state:updateState,report:notifyGitHubCheck,pin:canPinVerifiedRelease,show:showUpdateCenter,replace:replaceInstalled,rollback:rollbackUpdate,auto:updateInstalledAutomatically,'+
 'loader:loaderUpdateTarget,updateLoader:updateLoaderLink,plan:getSafeBatchPlan,saveBatch:saveSafeBatch,'+
 'check:loadLive,active:function(){return versionActive},pending:function(){return Object.keys(versionRequests).length},'+
-'request:requestVersion,version:isVersionNewer,parse:parseSourceVersion,current:function(n){return LIVE_META[n].version;},recover:recoverLinkTransaction,status:installedStatus};'+runtime.slice(end);
+'request:requestVersion,version:isVersionNewer,parse:parseSourceVersion,current:function(n){return LIVE_META[n].version;},recover:recoverLinkTransaction,status:installedStatus,recovery:recoveryPending};'+runtime.slice(end);
 const name='HDREZKA', latest=original.meta.tracked[name];
 const prev=original.meta.history[name].filter(x=>x.version!==latest.version).at(-1);
 assert.ok(prev);
@@ -21,11 +21,12 @@ const backupKey='alexgood321_store_update_backup', journalKey='alexgood321_updat
 function setup(options={}){
   const catalog=clone(original);
   catalog.meta.last_checked_at=new Date().toISOString();
+  for(const entry of Object.values(catalog.meta.verification||{}))entry.checked_at=catalog.meta.last_checked_at;
   const installed=clone(options.installed||[{url:oldURL,status:1}]);
   let disk=clone(installed),saves=0,seq=0;
   const timers=new Map(),storage=new Map(),requests=[],menus=[],notices=[];
-  const win={appready:false};
-  const Lampa={Plugins:{get:()=>installed,save(){saves++;disk=clone(installed);}},
+  const win={appready:false,localStorage:{getItem:k=>k==='plugins'?JSON.stringify(disk):storage.has(k)?JSON.stringify(storage.get(k)):null}};
+  const Lampa={Plugins:{get:()=>installed,save(){saves++;if(!options.silentSave)disk=clone(installed);}},
     Storage:{get:(k,d)=>storage.has(k)?storage.get(k):d,set:(k,v)=>{if(options.failKey===k)throw Error('Storage write failure');storage.set(k,clone(v));}},
     Select:{show:m=>menus.push(m)},Noty:{show:m=>notices.push(m)},Listener:{follow(){}},
     Reguest:function(){this.native=(url,ok,fail)=>requests.push({url,ok,fail});
@@ -239,5 +240,69 @@ function setup(options={}){
  assert.match(e.notices.at(-1),/Найдены обновления/);
  assert.equal(e.q.replace(n,true),true);
  assert.equal(e.installed[0].url,m.link);
+}
+{
+ const e=setup({silentSave:true});
+ assert.equal(e.q.replace(name,true),false,'a save returning undefined without persistence is not success');
+ assert.equal(e.installed[0].url,oldURL);
+ assert.equal(e.disk()[0].url,oldURL);
+}
+{
+ const e=setup({installed:[{url:latest.link,status:1}]});
+ e.catalog.meta.verification[name].status='retained';
+ e.q.set(e.catalog);
+ e.q.report([],40);
+ assert.match(e.notices.at(-1),/Не проверены источники: HDREZKA/);
+ assert.doesNotMatch(e.notices.at(-1),/^Проверено\. Новых версий/);
+}
+{
+ for(const host of ['raw.githubusercontent.com','rawcdn.githack.com']){
+   const raw='https://'+host+'/'+latest.repo+'/'+prev.sha+'/'+latest.path;
+   const e=setup({installed:[{url:raw,status:1}]});
+   assert.equal(e.q.state(name).outdated,true);
+   assert.equal(e.q.state(name).canUpdate,true);
+   assert.equal(e.q.pin(name,latest),false);
+   assert.equal(e.requests.length,0);
+   assert.equal(e.q.replace(name,true),true);
+   assert.equal(e.disk()[0].url,latest.link);
+   const unknown=setup({installed:[{url:raw.replace(prev.sha,'f'.repeat(40)),status:1}]});
+   assert.equal(unknown.q.pin(name,latest),false);
+   assert.equal(unknown.q.state(name).canUpdate,false);
+ }
+}
+{
+ // A content generation may advance independently from the overall heartbeat.
+ const newer=clone(original);
+ newer.meta.catalog_revision=(original.meta.catalog_revision||1)+1;
+ newer.meta.catalog_content_id='e'.repeat(64);
+ newer.meta.last_checked_at=new Date(Date.now()-60000).toISOString();
+ const e=setup({response:newer});
+ let result;
+ e.q.check(url=>{result=url},true);
+ assert.match(result,/raw\.githubusercontent\.com/);
+}
+{
+ const raw='https://raw.githubusercontent.com/'+latest.repo+'/'+latest.sha+'/'+latest.path;
+ const e=setup({installed:[{url:raw,status:1}]});
+ e.win.__AlexgoodPluginRuntime={[latest.repo.toLowerCase()+'/'+latest.path.toLowerCase()]:{ready:true,version:prev.version}};
+ assert.equal(e.q.state(name).releaseStatus,'current-pin');
+ assert.equal(e.q.state(name).canRestart,true);
+ assert.equal(e.q.state(name).canUpdate,false);
+}
+{
+ // Out-of-order callbacks may deliver a higher generation. Do not rewind
+ // the request serial and let a later failure invalidate that accepted data.
+ const e=setup({installed:[{url:latest.link,status:1}]});
+ const previous=clone(e.catalog),next=clone(e.catalog);
+ next.meta.catalog_revision=(previous.meta.catalog_revision||1)+1;
+ next.meta.catalog_content_id='c'.repeat(64);
+ const results=[];
+ e.q.check(u=>results.push(u),true);
+ e.q.check(u=>results.push(u),true);
+ e.requests[1].ok(previous);
+ e.requests[0].ok(next);
+ assert.match(results[0],/raw\.githubusercontent\.com/);
+ assert.match(results[1],/raw\.githubusercontent\.com/);
+ assert.equal(e.q.state(name).releaseStatus,'current-pin');
 }
 console.log('PASS update integrity: SemVer, backup, rollback, fallback, verification, duplicates, live rows, watchdogs, recovery, stale catalog, loader');

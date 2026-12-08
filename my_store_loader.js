@@ -13,11 +13,12 @@
   var PRIOR_GOOD_KEY = 'alexgood321_store_boot_prior_good_v1';
   var NEXT_RELEASE_KEY = 'alexgood321_store_boot_checked_release_v1';
   var FAILED_RELEASE_KEY = 'alexgood321_store_boot_failed_release_v1';
+  var REVISION_FLOOR_KEY='alexgood321_catalog_revision_floor_v1';
   var loaderSource='';
   try {loaderSource=document.currentScript && document.currentScript.src || '';}catch(e){}
   var loaderPin=loaderSource.match(/@([a-f0-9]{40})\//i) ||
     loaderSource.match(/(?:raw\.githubusercontent\.com|rawcdn\.githack\.com)\/Alexgood321\/store\/([a-f0-9]{40})\//i);
-  var state = {loader_version:'1.2.0',loader_sha:loaderPin?loaderPin[1].toLowerCase():'',status:'starting',sha:'',version:'',
+  var state = {loader_version:'1.3.0',loader_sha:loaderPin?loaderPin[1].toLowerCase():'',status:'starting',sha:'',version:'',
     source:'',checked_at:0,last_error:'',catalog_fresh:false,catalog_checked_at:'',
     available_sha:'',available_version:'',
     metrics:{started_at:Date.now(),catalog_ms:0,runtime_ms:0,boot_ms:0,fallback_attempts:0}};
@@ -29,6 +30,26 @@
     return typeof value === 'string' && /^[a-f0-9]{40}$/i.test(value);
   }
 
+  function isVersion(value) {return typeof value==='string' && /^\d+(?:\.\d+){1,3}$/.test(value);}
+  function isRevision(value){return typeof value==='number'&&isFinite(value)&&Math.floor(value)===value&&value>=1&&value<=9007199254740991;}
+  function catalogFloor(){
+    var saved=storageGet(REVISION_FLOOR_KEY);
+    if(isRevision(saved))return {revision:saved,id:''};
+    return saved&&isRevision(saved.revision)?saved:{revision:0,id:''};
+  }
+  function validCatalog(meta){
+    if(!meta || !meta.tracked)return false;
+    var timestamp=Date.parse(meta.last_checked_at||'');
+    if(!isFinite(timestamp)||timestamp>Date.now()+5*60*1000||Date.now()-timestamp>30*24*60*60*1000)return false;
+    var revision=meta.catalog_revision, id=String(meta.catalog_content_id||''),floor=catalogFloor();
+    if(floor.revision&&(!isRevision(revision)||revision<floor.revision))return false;
+    if(isRevision(revision)&&(!/^[a-f0-9]{64}$/.test(id)||
+      revision===floor.revision&&floor.id&&floor.id!==id))return false;
+    var check=meta.verification&&meta.verification['My Store'];
+    if(meta.verification&&(!check||check.status!=='verified'||!isFinite(Date.parse(check.checked_at||''))))return false;
+    var entry=meta.tracked['My Store'];
+    return Boolean(entry&&entry.path===RUNTIME_PATH&&isSHA(entry.sha)&&isVersion(entry.version));
+  }
   function storageGet(key) {
     try {
       return typeof Lampa !== 'undefined' && Lampa.Storage &&
@@ -97,7 +118,7 @@
       var meta = body && body.meta;
       var entry = meta && meta.tracked && meta.tracked['My Store'];
       var sha = entry && entry.sha;
-      if (entry && entry.path === RUNTIME_PATH && isSHA(sha)) {
+      if (validCatalog(meta)) {
         // Reuse the verified JSON in runtime: no second request at startup.
         window.__AlexgoodStoreCatalogSnapshot = {
           data:body, url:url, received_at:Date.now()
@@ -109,7 +130,7 @@
         state.catalog_fresh = fresh;
         state.catalog_checked_at = meta.last_checked_at || '';
         return done({sha:sha.toLowerCase(),source:fresh?'central-catalog':'stale-catalog',
-          version:entry.version || ''});
+          version:entry.version,revision:meta.catalog_revision,content_id:meta.catalog_content_id});
       }
       manifestFallback(done);
     }, function () {state.metrics.catalog_ms = Date.now() - catalogStart; manifestFallback(done);});
@@ -120,7 +141,7 @@
       '/main/my_store_release.json?_v=' + Date.now();
     requestJSON(url, function (data) {
       var entry = data && data.runtime;
-      if (entry && entry.path === RUNTIME_PATH && isSHA(entry.sha)) {
+      if (entry && entry.path === RUNTIME_PATH && isSHA(entry.sha) && isVersion(entry.version)) {
         state.catalog_fresh = false;
         done({sha:entry.sha.toLowerCase(),source:'release-manifest',
           version:entry.version || ''});
@@ -128,28 +149,50 @@
     }, function () {done(null);});
   }
 
+  // A stale network reply cannot replace a newer already-known candidate.
+  // Cache only candidates that are at least as new as both running/last-good
+  // and the previously checked release. No hot swap.
+  function rememberLatest(latest){
+    if(!latest||!isSHA(latest.sha)||!isVersion(latest.version))return false;
+    var runtime=window.__AlexgoodStoreRuntime;
+    var previous=storageGet(NEXT_RELEASE_KEY);
+    var known=[runtime&&runtime.ready?runtime:null,storageGet(LAST_GOOD_KEY),previous];
+    if(known.some(function(entry){return entry&&isVersion(entry.version)&&compareVersions(latest.version,entry.version)<0;}))return false;
+    // At equal version a stale response cannot displace a known different SHA.
+    if(previous&&isRevision(previous.revision)&&isRevision(latest.revision)&&latest.revision<previous.revision)return false;
+    if(previous&&previous.version===latest.version&&previous.sha!==latest.sha&&
+       (!isRevision(latest.revision)||isRevision(previous.revision)&&latest.revision<=previous.revision))return false;
+    if(previous&&previous.sha===latest.sha&&previous.version===latest.version&&isRevision(previous.revision)&&!isRevision(latest.revision)){
+      state.available_sha=previous.sha;state.available_version=previous.version;return true;
+    }
+    var record={sha:latest.sha,version:latest.version};
+    if(isRevision(latest.revision)){record.revision=latest.revision;record.content_id=latest.content_id;}
+    storageSet(NEXT_RELEASE_KEY,record);
+    state.available_sha=latest.sha;state.available_version=latest.version;
+    return true;
+  }
   function listCandidates(primary) {
     var result = [];
-    function add(sha,source) {
+    function add(sha,source,version) {
       if (!isSHA(sha)) return;
       sha = sha.toLowerCase();
       if (!result.some(function (entry) {return entry.sha === sha;}))
-        result.push({sha:sha,source:source});
+        result.push({sha:sha,source:source,version:isVersion(version)?version:''});
     }
     var failed=storageGet(FAILED_RELEASE_KEY);
     if (primary && !(failed && failed.sha===primary.sha && Date.now()>=failed.at &&
-      Date.now()-failed.at<60*60*1000)) add(primary.sha,primary.source);
+      Date.now()-failed.at<60*60*1000)) add(primary.sha,primary.source,primary.version);
     var stored = storageGet(LAST_GOOD_KEY);
-    if (stored && stored.sha) add(stored.sha,'last-good');
+    if (stored && stored.sha) add(stored.sha,'last-good',stored.version);
     var prior = storageGet(PRIOR_GOOD_KEY);
-    if (prior && prior.sha) add(prior.sha,'previous-good');
+    if (prior && prior.sha) add(prior.sha,'previous-good',prior.version);
     add(INITIAL_SHA,'built-in-fallback');
     return result;
   }
 
   function finishSuccess(runtime) {
     if (completed || !active || runtime.sha !== active.sha ||
-        runtime.ready !== true) return;
+        runtime.ready !== true || active.version && runtime.version!==active.version) return;
     completed = true;
     state.metrics.runtime_ms = Date.now() - (state.metrics.runtime_started_at || Date.now());
     state.metrics.boot_ms = Date.now() - state.metrics.started_at;
@@ -189,11 +232,11 @@
     }
     var candidate = candidates[position];
     var run = ++attemptID;
-    active = {sha:candidate.sha,source:candidate.source};
+    active = {sha:candidate.sha,source:candidate.source,version:candidate.version};
     state.status = 'loading';
     state.metrics.runtime_started_at = Date.now();
     if (alternative || position > 0) state.metrics.fallback_attempts++;
-    window.__AlexgoodStoreBootCandidate = {sha:candidate.sha};
+    window.__AlexgoodStoreBootCandidate = {sha:candidate.sha,version:candidate.version};
     var script = document.createElement('script');
     script.type = 'text/javascript';
     script.async = true;
@@ -224,7 +267,7 @@
       if (completed || processed || run !== attemptID) return;
       if(typeof clearTimeout==='function') clearTimeout(downloadWatchdog);
       var runtime = window.__AlexgoodStoreRuntime;
-      if (!runtime || !runtime.version || runtime.sha !== candidate.sha) {
+      if (!runtime || !runtime.version || runtime.sha !== candidate.sha || candidate.version&&runtime.version!==candidate.version) {
         nextCandidate('Runtime did not report its expected build',true);
         return;
       }
@@ -236,7 +279,7 @@
       function checkReady() {
         if (completed || processed || run !== attemptID) return;
         var current = window.__AlexgoodStoreRuntime;
-        if (current && current.ready && current.sha === candidate.sha) {
+        if (current && current.ready && current.sha === candidate.sha && (!candidate.version||current.version===candidate.version)) {
           finishSuccess(current);
           return;
         }
@@ -268,29 +311,14 @@
     var primary = null;
     // A previously confirmed release is tried before last-good, with a
     // fallback to the last successfully initialized build.
-    if (latestCached && isSHA(latestCached.sha) &&
-        (!lastGood || !lastGood.version || !latestCached.version ||
-         !/^\d+(?:\.\d+){1,3}$/.test(String(lastGood.version)) ||
-         !/^\d+(?:\.\d+){1,3}$/.test(String(latestCached.version)) ||
-         compareVersions(latestCached.version,lastGood.version) >= 0))
+    if (latestCached && isSHA(latestCached.sha) && isVersion(latestCached.version) &&
+        (!lastGood || !isVersion(lastGood.version) || compareVersions(latestCached.version,lastGood.version)>=0))
       primary = {sha:latestCached.sha,source:'cached-verified-catalog',
         version:latestCached.version || ''};
     else if (lastGood && isSHA(lastGood.sha))
       primary = {sha:lastGood.sha,source:'cached-last-good',
         version:lastGood.version || ''};
 
-    function rememberLatest(latest) {
-      if (!latest || !isSHA(latest.sha)) return;
-      // A cached newer version is applied on next app launch, never injected
-      // over a currently executing store runtime.
-      var runtime = window.__AlexgoodStoreRuntime;
-      var current = runtime && runtime.ready ? runtime : storageGet(LAST_GOOD_KEY);
-      if (current && current.version && latest.version &&
-          compareVersions(latest.version,current.version) < 0) return;
-      storageSet(NEXT_RELEASE_KEY,{sha:latest.sha,version:latest.version});
-      state.available_sha = latest.sha;
-      state.available_version = latest.version || '';
-    }
 
     if (primary) {
       // Prefer the current verified SHA before evaluating a stale cached
@@ -302,11 +330,11 @@
         loadCandidate(listCandidates(primary),0,false);
       }, 1800);
       latestCommit(function (latest) {
-        rememberLatest(latest);
+        var accepted=rememberLatest(latest);
         if (started) return;
         started = true;
         if (typeof clearTimeout === 'function') clearTimeout(timer);
-        var chosen = latest && isSHA(latest.sha) ? latest : primary;
+        var chosen = accepted && latest && isSHA(latest.sha) ? latest : primary;
         if (chosen !== primary && primary.version && chosen.version &&
             compareVersions(chosen.version,primary.version) < 0)
           chosen = primary;
@@ -314,8 +342,8 @@
       });
     } else {
       latestCommit(function (latest) {
-        rememberLatest(latest);
-        if (!completed) loadCandidate(listCandidates(latest),0,false);
+        var accepted=rememberLatest(latest);
+        if (!completed) loadCandidate(listCandidates(accepted?latest:null),0,false);
       });
     }
   }
@@ -335,6 +363,7 @@
     state: state,
     check: function (showNotice) {
       latestCommit(function (latest) {
+        var accepted=rememberLatest(latest);
         if (!showNotice) return;
         if (!latest) {
           notify('My Store: общий каталог недоступен, используется резервная сборка.');
@@ -342,6 +371,8 @@
           notify(state.catalog_fresh ?
             'My Store ' + state.version + ': актуальная версия подтверждена каталогом.' :
             'My Store ' + state.version + ': версия совпадает, но каталог устарел.');
+        } else if(!accepted) {
+          notify('My Store: получен более старый или неподтверждённый указатель; сохранена последняя известная сборка.');
         } else {
           notify('Доступна новая сборка My Store (' + latest.sha.slice(0,12) +
             '). Для её загрузки перезапустите Lampa.');

@@ -5,7 +5,7 @@
   var CONFIG = {
     id: 'alexgood321_personal_store',
     component: 'alexgood321_personal_store',
-    version: '3.7.15',
+    version: '3.8.0',
     name: 'Мои плагины',
     catalog: 'https://raw.githubusercontent.com/Alexgood321/store/main/live_catalog.json',
     fallback: 'https://cdn.jsdelivr.net/gh/Alexgood321/store@main/live_catalog.json',
@@ -22,6 +22,7 @@
   var pendingBuild = window.__AlexgoodStoreBootCandidate || {};
   // Reject a late script belonging to a loader attempt that has been superseded.
   if(runtimeSHA && pendingBuild.sha && runtimeSHA.toLowerCase()!==String(pendingBuild.sha).toLowerCase()) return;
+  if(pendingBuild.version && pendingBuild.version!==CONFIG.version)return;
   window.__alexgood321_personal_store_runtime_loaded = true;
   if (!runtimeSHA && /^[a-f0-9]{40}$/i.test(pendingBuild.sha || ''))
     runtimeSHA = pendingBuild.sha;
@@ -162,6 +163,23 @@
     if(!validRevision(value)||value<floor.revision || value===floor.revision && floor.id)return;
     try{if(Lampa.Storage)Lampa.Storage.set(CATALOG_FLOOR_KEY,{revision:value,id:id});}catch(e){}
   }
+  // CatalogManager publishes a candidate pointer without replacing a newer
+  // cached candidate already verified by the independent bootstrap.
+  function rememberNextRuntime(entry,metadata) {
+    var key='alexgood321_store_boot_checked_release_v1';
+    try{
+      if(!Lampa.Storage||!entry||!semanticVersion(entry.version)||!/^[a-f0-9]{40}$/i.test(entry.sha||''))return;
+      var saved=Lampa.Storage.get(key,null);
+      var revision=metadata&&metadata.catalog_revision;
+      if(saved&&saved.version&&isVersionNewer(entry.version,saved.version))return;
+      if(saved&&validRevision(saved.revision)&&(!validRevision(revision)||revision<saved.revision))return;
+      if(saved&&saved.version===entry.version&&saved.sha!==entry.sha&&
+         (!validRevision(revision)||validRevision(saved.revision)&&revision<=saved.revision))return;
+      var value={sha:entry.sha,version:entry.version};
+      if(validRevision(revision)){value.revision=revision;value.content_id=metadata.catalog_content_id;}
+      if(JSON.stringify(saved)!==JSON.stringify(value))Lampa.Storage.set(key,value);
+    }catch(error){console.warn('[My Store] Cache next runtime:',error);}
+  }
   var UPDATE_BACKUP_KEY = 'alexgood321_store_update_backup';
   var AUTO_KEY = 'alexgood321_store_auto_update';
   // Device-local opt-in; the button is never enabled automatically.
@@ -220,14 +238,14 @@
       var previousStamp = LIVE_DATA && LIVE_DATA.meta && Date.parse(LIVE_DATA.meta.last_checked_at);
       var incomingStamp = Date.parse(data.meta.last_checked_at);
       if(!isFinite(incomingStamp) || incomingStamp>Date.now()+5*60*1000)return false;
-      if (isFinite(previousStamp) && (!isFinite(incomingStamp) || incomingStamp < previousStamp))
-        return false;
       // Content revision is independent of the verification heartbeat.
       var previousRevision = LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.catalog_revision;
       var incomingRevision = data.meta.catalog_revision;
       var savedFloor=catalogRevisionFloor();
       var revisionFloor=Math.max(validRevision(previousRevision)?previousRevision:0,savedFloor.revision);
       if(revisionFloor && (!validRevision(incomingRevision) || incomingRevision<revisionFloor))return false;
+      var newerGeneration=validRevision(incomingRevision) && incomingRevision>(validRevision(previousRevision)?previousRevision:0);
+      if(!newerGeneration && isFinite(previousStamp) && incomingStamp<previousStamp)return false;
       if(validRevision(incomingRevision)){
         var incomingID=String(data.meta.catalog_content_id||'');
         if(!/^[a-f0-9]{64}$/.test(incomingID))return false;
@@ -258,8 +276,8 @@
               (!oldEntry.published_at || !nextEntry.published_at || nextEntry.published_at<=oldEntry.published_at))return false;
         }
       }
-      if(requestSerial<acceptedRequestSerial && incomingStamp<=previousStamp) return false;
-      acceptedRequestSerial=requestSerial;
+      if(!newerGeneration && requestSerial<acceptedRequestSerial && incomingStamp<=previousStamp) return false;
+      acceptedRequestSerial=Math.max(acceptedRequestSerial,requestSerial);
       if(i===0)rememberCatalogRevision(incomingRevision,String(data.meta.catalog_content_id||''));
       LIVE_DATA = data;
       LAST_LIVE_URL = url;
@@ -277,11 +295,7 @@
             isVersionNewer(currentRuntime.version,storeRevision.version) ||
             (storeRevision.version === currentRuntime.version &&
               storeRevision.sha !== currentRuntime.sha))) {
-        try {
-          if (Lampa.Storage && typeof Lampa.Storage.set === 'function')
-            Lampa.Storage.set('alexgood321_store_boot_checked_release_v1',
-              {sha:storeRevision.sha,version:storeRevision.version});
-        } catch (error) {console.warn('[My Store] Cache next runtime:',error);}
+        if(releaseIsFresh('My Store'))rememberNextRuntime(storeRevision,data.meta);
       }
       for (var g = 0; g < data.results.length; g++) {
         var items = data.results[g].results || [];
@@ -454,9 +468,10 @@
     if (!item || item.status === 0 || item.status === '0' || item.status === false || item.url === meta.link) return false;
 
     var url = String(item.url);
-    var pinned = url.match(/@([a-f0-9]{7,40})\//i);
+    var pinned = immutablePin(url);
     // A previous immutable commit is outdated even if no version string is declared.
-    if (pinned) return meta.sha.indexOf(pinned[1].toLowerCase()) !== 0;
+    if (pinned) return installedGithubKey(url)===(meta.repo+'/'+meta.path).toLowerCase() &&
+      !currentImmutableIdentity(name,meta,url);
 
     // A floating URL can serve the latest JS while this Lampa session still
     // runs an older build. The executed version is stronger evidence than
@@ -485,19 +500,67 @@
   // Lampa.Storage.set(key, null) persists the string "null" in localStorage.
   // After restart get() returns that string (not null). Older runtimes then
   // interpret a completed transaction as a pending journal forever.
+  // StorageManager: never treat Lampa's readed[] cache as a durable write.
+  // Its quota fallback uses asynchronous IndexedDB; we cannot verify that
+  // commit synchronously, so do not clear a journal or claim success until
+  // the localStorage copy is observable. Legacy hosts exposing Storage.value
+  // without localStorage may supply an independent synchronous adapter.
+  var recoveryRequired=false, lastWriteError='';
+  var StorageManager={
+    raw:function(key){
+      if(window.localStorage && typeof window.localStorage.getItem==='function')
+        return window.localStorage.getItem(key);
+      if(Lampa.Storage && typeof Lampa.Storage.value==='function')
+        return Lampa.Storage.value(key,'');
+      throw Error('Independent persistent storage unavailable');
+    },
+    supported:function(){
+      try {this.raw(UPDATE_TRANSACTION_KEY);return true;}catch(error){return false;}
+    },
+    parse:function(value){
+      if(value===null||value===undefined||value==='')return null;
+      if(typeof value==='string'){try{return JSON.parse(value);}catch(error){return value;}}
+      return value;
+    },
+    read:function(key){return this.parse(this.raw(key));},
+    equal:function(key,expected){
+      return JSON.stringify(this.read(key))===JSON.stringify(expected);
+    },
+    write:function(key,value){
+      Lampa.Storage.set(key,value);
+      if(!this.equal(key,value))throw Error('Persistent write not observable: '+key);
+    },
+    verifyPlugins:function(){
+      var disk=this.read('plugins'),memory=Lampa.Plugins.get();
+      if(!Array.isArray(disk)||!Array.isArray(memory)||
+         JSON.stringify(disk)!==JSON.stringify(memory))throw Error('Persistent plugin list differs from memory');
+      return true;
+    },
+    savePlugins:function(){
+      if(Lampa.Plugins.save()===false)throw Error('Plugin save rejected');
+      return this.verifyPlugins();
+    }
+  };
+  function emptyJournal(value) {
+    return value===null||value===undefined||value===false||value===0||
+      value===''||value==='null'||value==='false'||value==='0';
+  }
   function readUpdateJournal() {
-    if(!Lampa.Storage) return false;
-    var value=Lampa.Storage.get(UPDATE_TRANSACTION_KEY,false);
-    if(value===null || value===undefined || value===false || value===0 ||
-       value==='' || value==='null' || value==='false' || value==='0')return false;
-    return value;
+    if(!Lampa.Storage)return false;
+    var memory=Lampa.Storage.get(UPDATE_TRANSACTION_KEY,false);
+    if(StorageManager.supported()){
+      var persisted=StorageManager.read(UPDATE_TRANSACTION_KEY);
+      if(!emptyJournal(persisted))return persisted;
+    }
+    return emptyJournal(memory)?false:memory;
   }
   function clearUpdateJournal() {
-    Lampa.Storage.set(UPDATE_TRANSACTION_KEY,false);
+    StorageManager.write(UPDATE_TRANSACTION_KEY,false);
     if(readUpdateJournal())throw Error('Journal clear not observable');
+    recoveryRequired=false;
   }
   function recoveryPending() {
-    try {return Boolean(readUpdateJournal());}
+    try {return recoveryRequired||Boolean(readUpdateJournal());}
     catch(e){return true;}
   }
   function releaseIsFresh(name) {
@@ -530,66 +593,75 @@
     var holds=Lampa.Storage.get(UPDATE_HOLD_KEY,{}) || {};
     var copy={}; Object.keys(holds).forEach(function(k){copy[k]=holds[k];});
     if (sha) copy[name]=sha; else delete copy[name];
-    Lampa.Storage.set(UPDATE_HOLD_KEY,copy);
+    StorageManager.write(UPDATE_HOLD_KEY,copy);
   }
+  // UpdateManager: validate the saved list, persist a write-ahead journal and
+  // backup, mutate only the planned objects, confirm the actual persisted list.
   function writeLinks(entries, backupKey, backup, rollback) {
-    if (!entries.length || updateWriteBusy || recoveryPending() || !Lampa.Storage ||
-        !Lampa.Plugins || typeof Lampa.Plugins.save !== 'function') return false;
+    if(!entries.length||updateWriteBusy||recoveryPending()||!Lampa.Storage||
+       !Lampa.Plugins||typeof Lampa.Plugins.save!=='function')return false;
     updateWriteBusy=true;
     var prepared=false, mutated=false, previousBackup=null;
     try {
-      if(backupKey)previousBackup=Lampa.Storage.get(backupKey,null);
-      // Preserve the exact old and new URLs before any mutation.
-      Lampa.Storage.set(UPDATE_TRANSACTION_KEY,{at:Date.now(),items:entries.map(function(e){
+      lastWriteError='';
+      StorageManager.verifyPlugins();
+      if(backupKey)previousBackup=StorageManager.read(backupKey);
+      var journal={at:Date.now(),items:entries.map(function(e){
         return {name:e.name,from:e.from,to:e.to};
-      })});
+      })};
+      // Mark prepared before attempting the write: a host can partially
+      // persist and then throw. Never proceed to changing URLs in that case.
       prepared=true;
-      if (!readUpdateJournal() || !Array.isArray(readUpdateJournal().items)) throw Error('Journal write not observable');
-      if (backupKey) {
-        Lampa.Storage.set(backupKey,backup);
-        if (JSON.stringify(Lampa.Storage.get(backupKey,null))!==JSON.stringify(backup)) throw Error('Backup write not observable');
-      }
+      StorageManager.write(UPDATE_TRANSACTION_KEY,journal);
+      if(backupKey)StorageManager.write(backupKey,backup);
       mutated=true;
-      for(var i=0;i<entries.length;i++) entries[i].item.url=entries[i].to;
-      if(Lampa.Plugins.save()===false) throw Error('Plugin save rejected');
-      var list=Lampa.Plugins.get() || [];
-      if (entries.some(function(e){return !list.some(function(item){return item && item.url===e.to;});}))
-        throw Error('Saved link not observable');
+      for(var i=0;i<entries.length;i++)entries[i].item.url=entries[i].to;
+      StorageManager.savePlugins();
       clearUpdateJournal();
       return true;
     } catch(error) {
-      if(mutated) {
+      if(mutated){
         entries.forEach(function(e){e.item.url=e.from;});
-        try {if(Lampa.Plugins.save()===false)throw Error('Recovery save rejected');if(backupKey)Lampa.Storage.set(backupKey,previousBackup);clearUpdateJournal();}
-        catch(restoreError) {console.warn('[My Store] Recovery required:',restoreError);}
-      } else if(prepared) {
-        try {clearUpdateJournal();}catch(ignored){}
+        try {
+          StorageManager.savePlugins();
+          if(backupKey)StorageManager.write(backupKey,previousBackup===null?false:previousBackup);
+          clearUpdateJournal();
+        }catch(restoreError){
+          recoveryRequired=true;
+          console.warn('[My Store] Recovery required:',restoreError);
+        }
+      }else if(prepared){
+        try {clearUpdateJournal();}catch(ignored){recoveryRequired=true;}
       }
+      lastWriteError=String(error && error.message || error);
       console.warn('[My Store] Link transaction failed:',error);
       return false;
-    } finally {updateWriteBusy=false;}
+    }finally{updateWriteBusy=false;}
   }
-  // A crash between journal creation and commit is recovered conservatively:
-  // never guess which duplicate or independently changed plugin to modify.
-  function recoverLinkTransaction() {
-    if(!Lampa.Storage || !Lampa.Plugins || !Lampa.Plugins.get || !Lampa.Plugins.save) return;
-    try {
+  function recoverLinkTransaction(){
+    if(!Lampa.Storage||!Lampa.Plugins||!Lampa.Plugins.get||!Lampa.Plugins.save)return;
+    try{
       var journal=readUpdateJournal();
-      if(!journal) {
+      if(!journal){
         if(Lampa.Storage.get(UPDATE_TRANSACTION_KEY,false)==='null')clearUpdateJournal();
         return;
       }
-      if(!Array.isArray(journal.items) || !journal.items.length) return;
-      var list=Lampa.Plugins.get()||[], restore=[];
+      if(!Array.isArray(journal.items)||!journal.items.length)return;
+      var list=Lampa.Plugins.get()||[],restore=[];
       for(var i=0;i<journal.items.length;i++){
-        var entry=journal.items[i],matches=list.filter(function(e){return e && (e.url===entry.from || e.url===entry.to);});
-        if(matches.length!==1) return; // leave journal and inhibit further writes
-        if(matches[0].url===entry.to) restore.push({item:matches[0],entry:entry});
+        var entry=journal.items[i],matches=list.filter(function(e){return e&&(e.url===entry.from||e.url===entry.to);});
+        if(matches.length!==1)return;
+        if(matches[0].url===entry.to)restore.push({item:matches[0],entry:entry});
       }
       restore.forEach(function(r){r.item.url=r.entry.from;});
-      if(restore.length && Lampa.Plugins.save()===false) throw Error('Recovery save rejected');
+      // Even if memory already contains the old URLs, verify disk; previous
+      // save may have failed silently or memory may have been restored alone.
+      if(restore.length)StorageManager.savePlugins();
+      else {
+        try{StorageManager.verifyPlugins();}catch(error){StorageManager.savePlugins();}
+      }
       clearUpdateJournal();
-    }catch(error){console.warn('[My Store] Link recovery pending:',error);}
+    }catch(error){recoveryRequired=true;console.warn('[My Store] Link recovery pending:',error);}
   }
   function recordUpdate(name,from,to,event) {
     try {historyAdd(event || 'link_updated',name,from,to);deviceSet({last_update_at:Date.now()});}
@@ -613,7 +685,7 @@
     if (!backup || !backup.oldUrl || !backup.newUrl) return false;
     var matches=(Lampa.Plugins.get() || []).filter(function(e){return e && e.url===backup.newUrl;});
     if(matches.length!==1) return false;
-    var pin=String(backup.newUrl).match(/@([a-f0-9]{40})\//i);
+    var pin=immutablePin(backup.newUrl);
     try {if(pin) setReleaseHold(backup.name,pin[1].toLowerCase());}catch(e){return false;}
     if(!writeLinks([{name:backup.name,item:matches[0],from:backup.newUrl,to:backup.oldUrl}])) return false;
     try {Lampa.Storage.set(UPDATE_BACKUP_KEY,null);}catch(e){}
@@ -628,7 +700,7 @@
         version !== meta.version ||
         installedGithubKey(url) !== (meta.repo + '/' + meta.path).toLowerCase())
       return false;
-    var pin = String(url || '').match(/@([a-f0-9]{7,40})\//i);
+    var pin = immutablePin(url);
     if (!pin || meta.sha.indexOf(pin[1].toLowerCase()) === 0) return false;
     var history = LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.history &&
       LIVE_DATA.meta.history[name];
@@ -663,7 +735,7 @@
     if (isVersionNewer(meta.version, current) ||
         isVersionNewer(meta.version, running)) return false;
     return isVersionNewer(current, meta.version) ||
-      (!/@[a-f0-9]{7,40}\//i.test(String(item.url)) &&
+      (!immutablePin(item.url) &&
        installedGithubKey(item.url) ===
          (meta.repo + '/' + meta.path).toLowerCase() &&
        semanticVersion(current) &&
@@ -679,7 +751,7 @@
     var item = findInstalled(name, meta);
     if (!item || !item.url || item.url === meta.link ||
         item.status === 0 || item.status === '0' || item.status === false) return false;
-    if (/@[a-f0-9]{7,40}\//i.test(String(item.url))) return false;
+    if (immutablePin(item.url)) return false;
     if (installedGithubKey(item.url) !==
         (meta.repo + '/' + meta.path).toLowerCase()) return false;
     var current = installedVersion(item.url, meta);
@@ -737,8 +809,11 @@
     var available = [];
     var manualPinCandidates = [];
     var unknown = [];
-    var pending = [], blocked=[];
+    var pending = [], blocked=[], unverifiedSources=[];
     function report(message) {
+      var authorUpdates=Object.keys(publisherChangesThisSession).filter(function(n){var m=LIVE_META[n];return m&&findInstalled(n,m)&&publisherChangesThisSession[n]===m.sha;});
+      if(authorUpdates.length)message+=' Новые ревизии авторов: '+authorUpdates.slice(0,4).join(', ')+'. Ссылки не требуют замены; запуск новой сборки не подтверждён.';
+      if(unverifiedSources.length)message+=' Не проверены источники: '+unverifiedSources.slice(0,4).join(', ')+(unverifiedSources.length>4?' и ещё '+(unverifiedSources.length-4):'')+'.';
       if(unknown.length && (available.length||manualPinCandidates.length||blocked.length))message+=' Не подтверждена установленная сборка: '+unknown.slice(0,4).join(', ')+'.';
       notice(message + (pending.length ? ' Ожидают перезапуска Lampa: ' + pending.slice(0,4).join(', ') + '.' : '') + (blocked.length?' Найдены, но установка пока не подтверждена: '+blocked.slice(0,4).join(', ')+'.':''));
     }
@@ -751,6 +826,7 @@
       // If auto-update just replaced the URL, it must still be included
       // in the report even though it is no longer considered outdated.
       var state=updateState(name);
+      if(!releaseIsFresh(name))unverifiedSources.push(name);
       if (appliedLookup[name] || state && (state.outdated && state.canUpdate || state.canLoaderUpdate)) {
         available.push(name + ' ' + (info.version || ('rev-' + info.sha.slice(0,8))));
       } else if(state && state.outdated && !state.canPin) {
@@ -787,6 +863,8 @@
         unknown.slice(0,4).join(', ') + (unknown.length>4?' и ещё '+(unknown.length-4):'') + '.');
     } else if (pending.length) {
       report('Ссылки обновлены.');
+    } else if(unverifiedSources.length) {
+      report('По проверенным источникам новых версий для установки не найдено. Проверка не завершена для всех источников.');
     } else {
       report('Проверено. Новых версий для установки не найдено.');
     }
@@ -894,7 +972,8 @@
   // An up-to-date saved plugin URL is not proof that its JS is running.
   // Offer a restart action instead of misleadingly saying no update exists.
   function pluginNeedsActivation(name, meta, installed) {
-    if (!meta || !installed || !installed.url || installed.url !== meta.link ||
+    if (!meta || !installed || !installed.url || !(installed.url===meta.link ||
+        name!=='My Store' && currentImmutableIdentity(name,meta,installed.url)) ||
         installed.status === 0 || installed.status === '0' ||
         installed.status === false) return false;
     var running = runningVersion(name);
@@ -917,15 +996,21 @@
   // already verified immutable release URL. A publisher-owned floating URL
   // has no local immutable identity and must not be reported as a verified
   // installed build merely because the publisher's catalog is current.
+  function currentImmutableIdentity(name,info,url){
+    var pin=immutablePin(url);
+    if(!pin||!info||!info.sha||installedGithubKey(url)!==
+       (String(info.repo||'')+'/'+String(info.path||'')).toLowerCase()||
+       String(info.sha).toLowerCase().indexOf(pin[1].toLowerCase())!==0)return false;
+    // A shortened commit must be unambiguous in verified catalog history.
+    if(pin[1].length===40)return true;
+    var history=LIVE_DATA&&LIVE_DATA.meta&&LIVE_DATA.meta.history&&LIVE_DATA.meta.history[name]||[];
+    return history.filter(function(e){return e.sha&&e.sha.toLowerCase().indexOf(pin[1].toLowerCase())===0;}).length===1;
+  }
   function releaseEvidence(name,info,installed,saved,running) {
     var url=String(installed.url||'');
     if(name==='My Store')return running?'runtime-known':'unresolved';
-    var pin=url.match(/@([a-f0-9]{7,40})\//i) ||
-      url.match(/^https:\/\/(?:raw\.githubusercontent\.com|rawcdn\.githack\.com)\/[^/]+\/[^/]+\/([a-f0-9]{7,40})\//i);
-    var sameIdentity=installedGithubKey(url)===(String(info.repo||'')+'/'+String(info.path||'')).toLowerCase();
-    if(pin && sameIdentity && info.sha &&
-        String(info.sha).toLowerCase().indexOf(pin[1].toLowerCase())===0)
-      return 'current-pin';
+    var pin=immutablePin(url);
+    if(currentImmutableIdentity(name,info,url))return 'current-pin';
     if(!info.owned && !pin && normalized(url)===normalized(info.link))
       return 'publisher';
     if(semanticVersion(saved)||semanticVersion(running))return 'version-known';
@@ -1271,7 +1356,7 @@
       if(matches.length!==1) return false;
       entries.push({name:e.name,item:matches[0],from:e.to,to:e.from});
     }
-    try {entries.forEach(function(e){var pin=String(e.from).match(/@([a-f0-9]{40})\//i);if(pin) setReleaseHold(e.name,pin[1].toLowerCase());});}
+    try {entries.forEach(function(e){var pin=immutablePin(e.from);if(pin) setReleaseHold(e.name,pin[1].toLowerCase());});}
     catch(e){return false;}
     if(!writeLinks(entries)) return false;
     entries.forEach(function(e){recordUpdate(e.name,e.from,e.to,'rollback');});
@@ -1305,7 +1390,7 @@
        installedGithubKey(item.url)!=='alexgood321/store/my_store_loader.js')return null;
     var target='https://cdn.jsdelivr.net/gh/Alexgood321/store@'+loader.sha+'/my_store_loader.js';
     if(item.url===target || matchingInstalled('My Store',meta).some(function(other){return other!==item && other.url===target;}))return null;
-    var pin=String(item.url).match(/@([a-f0-9]{7,40})\//i);
+    var pin=immutablePin(item.url);
     // A different immutable loader can only move forward by a known version.
     if(pin) {
       var history=loader.history||[],old=history.filter(function(e){return e && e.sha && e.sha.indexOf(pin[1].toLowerCase())===0;});
@@ -1619,7 +1704,7 @@
         var saved=plan.items.length ? saveSafeBatch(plan.items) : 0;
         if (saved<0) {
           done();
-          notice('Не удалось сохранить массовое обновление. Ссылки восстановлены.');
+          notice(recoveryPending()?'Не удалось подтвердить запись или откат. Требуется восстановление журнала.':'Не удалось сохранить массовое обновление. Ссылки восстановлены.');
           return;
         }
         if (saved===0 && !corePending && !pendingRestart) {
@@ -1683,7 +1768,7 @@
               notice('Обновлено ссылок: '+count+skippedBatchText(skipped));
               rebootLampa();
             } else if (count < 0)
-              notice('Не удалось сохранить обновления. Ссылки восстановлены.');
+              notice(recoveryPending()?'Не удалось подтвердить запись или откат. Требуется восстановление журнала.':'Не удалось сохранить обновления. Ссылки восстановлены.');
             else
               notice('Обновление отменено: версия или SHA больше не подтверждены.');
           }
@@ -1755,6 +1840,10 @@
            displayTime(Date.parse(device.last_central_sync || '') || 0)},
         {title:'Источник каталога',subtitle:LAST_LIVE_URL||'Не подтверждён'},
         {title:'Разрешение обновлений',subtitle:updateBlockReason()||'Разрешено'},
+        {title:'Постоянное хранилище',subtitle:StorageManager.supported()?'Прямое чтение доступно':'Независимое чтение недоступно'},
+        {title:'Последняя ошибка записи',subtitle:lastWriteError||'Нет ошибок в текущем сеансе'},
+        {title:'Ревизия каталога',subtitle:String(LIVE_DATA&&LIVE_DATA.meta&&LIVE_DATA.meta.catalog_revision||'Не определена')},
+        {title:'Проверка источников',subtitle:Object.keys(latest).filter(function(n){return !releaseIsFresh(n);}).join(', ')||'Все источники проверены'},
         {title:'Подтверждение запуска плагинов',subtitle:Object.keys(latest).filter(function(n){
           var state=updateState(n);return state && latest[n].owned && state.runtimeStatus==='unconfirmed';
         }).join(', ')||'Запуск установленных активных собственных плагинов подтверждён'},
@@ -1821,6 +1910,7 @@
   // v2 retries outstanding releases once: v1 could checkpoint a failed
   // toast before the notification renderer was ready.
   var UPDATE_NOTICE_SHA_KEY = 'alexgood321_store_notice_sha_v2';
+  var publisherChangesThisSession={};
   var undeliveredAppliedNotices = {};
   function showReleaseNotice(message) {
     try {
@@ -1874,8 +1964,7 @@
       }
       var retryApplied = undeliveredAppliedNotices[name] === meta.sha;
       if (undeliveredAppliedNotices[name] && !retryApplied) delete undeliveredAppliedNotices[name];
-      var needsRestart = installed.url === meta.link && running &&
-        isVersionNewer(running, meta.version);
+      var needsRestart = pluginNeedsActivation(name,meta,installed);
       if (name === 'My Store' && needsCoreReload()) needsRestart = true;
       // Third-party GitHub Pages links deliberately retain their publisher
       // origin. Observe verified source revisions even when the URL is stable.
@@ -1891,6 +1980,7 @@
         } else if (previous.sha !== meta.sha &&
             !isVersionNewer(meta.version,previous.version)) {
           publisherChanged = true;
+          publisherChangesThisSession[name]=meta.sha;
         }
       }
       if (!retryApplied && seen[name] === meta.sha) {
@@ -1922,7 +2012,7 @@
     if (publisher.length) messages.push('Новые ревизии у авторов: ' +
       publisher.slice(0,4).join(', ') +
       (publisher.length > 4 ? ' и ещё ' + (publisher.length - 4) : '') +
-      '. Ссылки сохранены; для применения перезапустите Lampa.');
+      '. Ссылки авторов не изменены; перезапуск может загрузить новую сборку, её исполнение не подтверждено.');
     var delivered = messages.length && showReleaseNotice(
       (fallback ? 'Резервный каталог. ' : '') + messages.join(' ') +
       (fallback ? ' Автоматическая установка отложена до проверки основного источника.' : ''));
@@ -2050,7 +2140,7 @@
 
   function isFloatingURL(url) {
     return /@(main|master|dev|latest)\//i.test(url) ||
-      !/@[a-f0-9]{7,40}\//i.test(url);
+      !immutablePin(url);
   }
 
   function cachedSourceVersion(url) {
@@ -2158,7 +2248,8 @@
       var expected = info.repo && info.path ?
         (info.repo + '/' + info.path).toLowerCase() : installedGithubKey(info.link);
       if ((info.link && normalized(info.link) === key) ||
-          (identity && expected && identity === expected))
+          (identity && expected && identity === expected) ||
+          (name==='My Store' && (identity==='alexgood321/store/my_store_loader.js'||identity==='alexgood321/store/my_store_live.js')))
         return {name:name, latest:info};
     }
     return null;
@@ -2166,7 +2257,7 @@
 
   function installedVersion(url, info) {
     // Resolve old pinned revisions via central history, no JS request needed.
-    var pin = String(url || '').match(/@([a-f0-9]{7,40})\//i);
+    var pin = immutablePin(url);
     var keyForHistory = installedGithubKey(url);
     var history = LIVE_DATA && LIVE_DATA.meta && LIVE_DATA.meta.history;
     if (pin && keyForHistory && history) {
@@ -2177,12 +2268,9 @@
             (historicalMeta.repo + '/' + historicalMeta.path).toLowerCase() !== keyForHistory)
           continue;
         var revisions = history[historyName] || [];
-        for (var h = revisions.length - 1; h >= 0; h--) {
-          if (revisions[h].sha &&
-              revisions[h].sha.indexOf(pin[1].toLowerCase()) === 0 &&
-              semanticVersion(revisions[h].version))
-            return String(revisions[h].version);
-        }
+        var matches=revisions.filter(function(entry){return entry.sha && entry.sha.indexOf(pin[1].toLowerCase())===0;});
+        if(matches.length===1 && semanticVersion(matches[0].version))return String(matches[0].version);
+        if(matches.length>1)return '';
         break;
       }
     }
@@ -2193,7 +2281,7 @@
       if (running && running.ready===true && running.version) return running.version;
     }
     var sha = pin;
-    if (info && info.sha && sha && info.sha.indexOf(sha[1].toLowerCase()) === 0)
+    if (info && info.sha && sha && installedGithubKey(url)===(info.repo+'/'+info.path).toLowerCase() && info.sha.indexOf(sha[1].toLowerCase()) === 0)
       return info.version || '';
     var cached = cachedSourceVersion(url);
     if (cached === null) requestVersion(url);
@@ -2240,13 +2328,17 @@
     if (found === null && guessed) text += ' (в ссылке указано ' + guessed + ')';
     var newer = false;
     if (available && available.version) {
-      var pin = String(url).match(/@([a-f0-9]{7,40})\//i);
+      var pin = immutablePin(url);
       var pinnedOld = match && match.name!=='My Store' && pin && available.sha && available.sha.indexOf(pin[1].toLowerCase()) !== 0;
       var executingOlder = match && isVersionNewer(runningVersion(match.name), available.version);
-      var manualPin = match && canPinVerifiedRelease(match.name, available);
-      newer = Boolean(pinnedOld || isVersionNewer(found, available.version) ||
-        executingOlder || manualPin);
-      if (newer) {
+      var decision=match&&updateState(match.name);
+      var actual=actualInstalledRecord(url);
+      var chosen=match&&findInstalled(match.name,available);
+      var manualPin=decision&&decision.canPin;
+      newer=Boolean(decision&&!decision.ahead&&(!actual||actual===chosen)&&
+        (decision.outdated||decision.canRestart||decision.canLoaderUpdate||manualPin));
+      if(decision&&decision.canLoaderUpdate)text+=' · Доступен загрузчик '+(LIVE_DATA.meta.loader.version||'');
+      if (newer && !(decision&&decision.canLoaderUpdate)) {
         if (manualPin && !pinnedOld && !executingOlder &&
             !isVersionNewer(found, available.version))
           text += ' · Можно закрепить проверенную сборку ' + available.version;
@@ -2261,6 +2353,12 @@
 
   // Identify our own extensions by publisher/path rather than visible card title.
   // This works with @main, old SHA-pinned URLs and anonymous installed cards.
+  function immutablePin(url) {
+    var text=String(url||'').trim().replace(/^http:\/\//i,'https://');
+    if(!installedGithubKey(text))return null;
+    return text.match(/^https:\/\/cdn\.jsdelivr\.net\/gh\/[^/]+\/[^/@]+@([a-f0-9]{7,40})\//i) ||
+      text.match(/^https:\/\/(?:raw\.githubusercontent\.com|rawcdn\.githack\.com)\/[^/]+\/[^/]+\/([a-f0-9]{7,40})\//i);
+  }
   function installedGithubKey(url) {
     var text=String(url || '').trim().toLowerCase()
       .replace(/^http:\/\//,'https://').replace(/[?#].*$/,'');
@@ -3226,6 +3324,7 @@
     if (initialized) return;
     var currentCandidate=window.__AlexgoodStoreBootCandidate || {};
     if(runtimeSHA && currentCandidate.sha && runtimeSHA.toLowerCase()!==String(currentCandidate.sha).toLowerCase())return;
+    if(currentCandidate.version && currentCandidate.version!==CONFIG.version)return;
     initialized = true;
     recoverLinkTransaction();
     register();

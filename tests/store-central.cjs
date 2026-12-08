@@ -11,6 +11,7 @@ const runtime = fs.readFileSync(path.join(root, 'my_store_runtime.js'), 'utf8');
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'live_catalog.json'), 'utf8'));
 // Keep the test independent of the last scheduled GitHub Actions run.
 catalog.meta.last_checked_at = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+for(const entry of Object.values(catalog.meta.verification||{}))entry.checked_at=catalog.meta.last_checked_at;
 
 assert.ok(!loader.includes('api.github.com'), 'bootstrap must never call GitHub API');
 assert.ok(!runtime.includes('api.github.com'), 'runtime must never call GitHub API');
@@ -61,7 +62,7 @@ assert.equal(fresh.source,'central-catalog');
 const fallback=loadBootScenario({failCatalog:true});
 assert.equal(fallback.source,'release-manifest');
 const outdated=loadBootScenario({stale:true});
-assert.equal(outdated.source,'stale-catalog');
+assert.equal(outdated.source,'release-manifest','ancient metadata must not become a new boot candidate');
 
 function loadRuntimeAutoUpdate(installedVersion='1.7.2', expectedUpdate=true) {
   const origin=runtime.lastIndexOf('})();');
@@ -79,13 +80,14 @@ function loadRuntimeAutoUpdate(installedVersion='1.7.2', expectedUpdate=true) {
       [installed[0].url]:{version:installedVersion,time:Date.now()}
     }
   };
+  let persisted=JSON.stringify(installed);
   const app={
     Reguest:function(){this.silent=(url,success,fail)=>{
       requests.push(url);assert.ok(url.includes('live_catalog.json'));success(catalog);
     }},
-    Plugins:{get:()=>installed,save:()=>saved.push(installed[0].url),loaded:()=>[]},
+    Plugins:{get:()=>installed,save:()=>{saved.push(installed[0].url);persisted=JSON.stringify(installed);},loaded:()=>[]},
     Storage:{get:(k,d)=>Object.hasOwn(storage,k)?storage[k]:d,
-      set:(k,v)=>{storage[k]=v;}},
+      set:(k,v)=>{storage[k]=v;},value:k=>k==='plugins'?persisted:Object.hasOwn(storage,k)?JSON.stringify(storage[k]):''},
     Noty:{show(){}},Listener:{follow(){}}
   };
   const browser={appready:false};
@@ -127,7 +129,7 @@ function pollScenario() {
   const data={results:[{title:'Мои',results:[{name:'SURS Pro',link:latest.link,version:latest.version}]}],
     meta:{tracked:{'SURS Pro':latest},history:{'SURS Pro':[old,latest]},last_checked_at:new Date().toISOString()}};
   const requests=[],alerts=[],saves=[],timers=new Map(),storage={alexgood321_auto_own_v1:true};
-  let timerID=0,mode='hang',failStorage=false;
+  let timerID=0,mode='hang',failStorage=false,persisted=JSON.stringify([item]);
   const win={appready:false,LampaShelfManager:{version:old.version}};
   const doc={hidden:false};
   const app={
@@ -141,8 +143,9 @@ function pollScenario() {
       ok(value);
     }},
     Storage:{get:(k,d)=>Object.hasOwn(storage,k)?storage[k]:d,
-      set:(k,v)=>{if(failStorage&&k.includes('device'))throw Error('disk full');storage[k]=v;}},
-    Plugins:{get:()=>[item],loaded:()=>[],save:()=>saves.push(item.url)},
+      set:(k,v)=>{if(failStorage&&k.includes('device'))throw Error('disk full');storage[k]=v;},
+      value:k=>k==='plugins'?persisted:Object.hasOwn(storage,k)?JSON.stringify(storage[k]):''},
+    Plugins:{get:()=>[item],loaded:()=>[],save:()=>{saves.push(item.url);persisted=JSON.stringify([item]);}},
     Player:{opened:()=>false},Listener:{follow(){}},Noty:{show:m=>alerts.push(m)}
   };
   vm.runInNewContext(code,{window:win,document:doc,Lampa:app,console,

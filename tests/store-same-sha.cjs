@@ -25,10 +25,10 @@ const manifest={results:[{title:'Мои',results:[{name:'Lampa Sync Pro',link:in
   ]},last_checked_at:new Date().toISOString()}};
 let installed={url:url(oldSHA),name:'Lampa Sync Pro',status:1};
 const storage={};
-let saves=0;
-const Lampa={Plugins:{get:()=>[installed],save(){saves++;}},Storage:{
+let saves=0,persisted=JSON.stringify([installed]);
+const Lampa={Plugins:{get:()=>[installed],save(){saves++;persisted=JSON.stringify([installed]);}},Storage:{
     get:(k,def)=>Object.hasOwn(storage,k)?storage[k]:def,
-    set:(k,v)=>{storage[k]=v;}
+    set:(k,v)=>{storage[k]=v;},value:k=>k==='plugins'?persisted:Object.hasOwn(storage,k)?JSON.stringify(storage[k]):''
   },Listener:{follow(){}},
   Noty:{show(){}}};
 const window={appready:false};
@@ -52,7 +52,7 @@ assert.equal(qa.rollbackBatch(),true,'group rollback restores original URL');
 assert.equal(installed.url,url(oldSHA));
 assert.ok(saves>=4);
 
-installed.url=url(unknownSHA);
+installed.url=url(unknownSHA); persisted=JSON.stringify([installed]);
 storage.alexgood321_installed_version_cache_v1={
   [installed.url]:{version:'0.1.15',time:Date.now()}
 };
@@ -64,7 +64,7 @@ assert.equal(qa.replace('Lampa Sync Pro',true),false,'manual single update rejec
 assert.equal(qa.owned(),0,'manual owned batch rejects unknown SHA');
 assert.equal(installed.url,url(unknownSHA));
 
-installed.url=url(oldSHA);
+installed.url=url(oldSHA); persisted=JSON.stringify([installed]);
 manifest.meta.history['Lampa Sync Pro'].reverse();
 assert.equal(qa.safe('Lampa Sync Pro',info),false,'older central SHA is not a forward update');
 
@@ -73,10 +73,10 @@ assert.equal(qa.owned(),0,'manual owned batch rejects SHA downgrade');
 assert.equal(installed.url,url(oldSHA));
 manifest.meta.history['Lampa Sync Pro'].reverse();
 assert.equal(qa.safe('Lampa Sync Pro',info),true);
-installed.url=url(latestSHA);
+installed.url=url(latestSHA); persisted=JSON.stringify([installed]);
 assert.equal(qa.plan().items.length,0,'already latest does not need upgrade');
 
-installed.url=url(unknownSHA);
+installed.url=url(unknownSHA); persisted=JSON.stringify([installed]);
 storage.alexgood321_installed_version_cache_v1[installed.url]={
   version:'0.1.16',time:Date.now()
 };

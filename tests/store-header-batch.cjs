@@ -42,7 +42,7 @@ function scenario({enabled=false,shortcutEnabled=false,playing=false,stale=false
     }
   };
   const notices=[],network=[],timers=[],buttons=[],selection=[],opened=[];
-  let saved=0,reloaded=0;
+  let saved=0,reloaded=0,persisted=JSON.stringify(installed);
   function button(action) {
     const btn={action,removed:false,classes:new Set(),badge:{length:1},
       addClass(v){this.classes.add(v);return this;},
@@ -61,8 +61,8 @@ function scenario({enabled=false,shortcutEnabled=false,playing=false,stale=false
   }
   const browser={appready:false,location:{reload(){reloaded++;}}};
   const Lampa={
-    Storage:{get:(k,d)=>Object.hasOwn(local,k)?local[k]:d,set:(k,v)=>{local[k]=v;}},
-    Plugins:{get:()=>installed,loaded:()=>[],save(){saved++;if(saveFails)throw Error('simulated save failure');}},
+    Storage:{get:(k,d)=>Object.hasOwn(local,k)?local[k]:d,set:(k,v)=>{local[k]=v;},value:k=>k==='plugins'?persisted:Object.hasOwn(local,k)?JSON.stringify(local[k]):''},
+    Plugins:{get:()=>installed,loaded:()=>[],save(){saved++;if(saveFails)throw Error('simulated save failure');persisted=JSON.stringify(installed);}},
     Head:{addIcon(svg,action){const item=button(action);item.svg=svg;buttons.push(item);return item;}},
     Extensions:{show(options){opened.push(options);}},
     Player:{opened:()=>playing},
@@ -262,7 +262,7 @@ fail.buttons[0].action();
 fail.flush();
 assert.deepEqual(fail.installed.map(x=>x.url),fail.previous);
 assert.equal(fail.reloads(),0);
-assert.ok(fail.notices.some(x=>x.includes('Не удалось сохранить')));
+assert.ok(fail.notices.some(x=>x.includes('Не удалось сохранить')||x.includes('Не удалось подтвердить запись')));
 
 assert.ok(!source.includes('api.github.com'));
 console.log('PASS header one-click and store shortcut: default OFF, enable/hide, no duplicates, safe multi-update, group rollback, player guard, stale check, no downgrade, core-only restart, save failure, zero REST calls');
