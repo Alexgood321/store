@@ -29,9 +29,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@b88e4acdb7133885a6dd2d1c1836260f00e0e095/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@e1cb3a1cf6ca372573f5873252230382bc090b06/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.24"
+          "version": "1.7.25"
         },
         {
           "name": "Lampa Shield Ads",
@@ -72,8 +72,8 @@
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
           "descr": "Universal Sync: автоматическая доставка новых закладок и обычной истории HDRezka в CUB; облачная сверка появления карточек и отдельные наблюдения сезона/серии. Без подмены таймкодов.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@3adc43d4293513e892eb81124cf2ae99f8b69d22/lampa-sync-pro.js",
-          "version": "0.1.39"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@a73c89ff3f2e416466e218079b8a3d122aada957/lampa-sync-pro.js",
+          "version": "0.2.0"
         }
       ]
     },
@@ -124,9 +124,9 @@
         {
           "name": "HDREZKA",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@b88e4acdb7133885a6dd2d1c1836260f00e0e095/rezka.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@e1cb3a1cf6ca372573f5873252230382bc090b06/rezka.js",
           "descr": "Интеграция HDRezka: просмотр, озвучки, Premium-метки, коллекции, «Досмотреть» и прогресс. Синхронизация требует настроенного HTTPS-шлюза.",
-          "version": "1.7.24"
+          "version": "1.7.25"
         },
         {
           "name": "KinoPub Pro",
@@ -258,8 +258,8 @@
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
           "descr": "Universal Sync: автоматическая доставка новых закладок и обычной истории HDRezka в CUB; облачная сверка появления карточек и отдельные наблюдения сезона/серии. Без подмены таймкодов.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@3adc43d4293513e892eb81124cf2ae99f8b69d22/lampa-sync-pro.js",
-          "version": "0.1.39"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@a73c89ff3f2e416466e218079b8a3d122aada957/lampa-sync-pro.js",
+          "version": "0.2.0"
         }
       ]
     },
@@ -320,10 +320,10 @@
         "path": "rezka.js",
         "ref": "main",
         "owned": true,
-        "sha": "b88e4acdb7133885a6dd2d1c1836260f00e0e095",
-        "version": "1.7.24",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@b88e4acdb7133885a6dd2d1c1836260f00e0e095/rezka.js",
-        "published_at": "2026-12-09T01:41:55Z"
+        "sha": "e1cb3a1cf6ca372573f5873252230382bc090b06",
+        "version": "1.7.25",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-hdrezka@e1cb3a1cf6ca372573f5873252230382bc090b06/rezka.js",
+        "published_at": "2026-12-09T02:48:27Z"
       },
       "Torrent Styles": {
         "repo": "Alexgood321/store",
@@ -470,10 +470,10 @@
         "path": "lampa-sync-pro.js",
         "ref": "main",
         "owned": true,
-        "sha": "3adc43d4293513e892eb81124cf2ae99f8b69d22",
-        "version": "0.1.39",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@3adc43d4293513e892eb81124cf2ae99f8b69d22/lampa-sync-pro.js",
-        "published_at": "2026-12-09T02:32:35Z"
+        "sha": "a73c89ff3f2e416466e218079b8a3d122aada957",
+        "version": "0.2.0",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@a73c89ff3f2e416466e218079b8a3d122aada957/lampa-sync-pro.js",
+        "published_at": "2026-12-09T02:50:00Z"
       }
     },
     "registered": {
@@ -736,6 +736,11 @@
           "sha": "b88e4acdb7133885a6dd2d1c1836260f00e0e095",
           "version": "1.7.24",
           "published_at": "2026-12-09T01:41:55Z"
+        },
+        {
+          "sha": "e1cb3a1cf6ca372573f5873252230382bc090b06",
+          "version": "1.7.25",
+          "published_at": "2026-12-09T02:48:27Z"
         }
       ],
       "Torrent Styles": [
@@ -1096,6 +1101,11 @@
           "sha": "3adc43d4293513e892eb81124cf2ae99f8b69d22",
           "version": "0.1.39",
           "published_at": "2026-12-09T02:32:35Z"
+        },
+        {
+          "sha": "a73c89ff3f2e416466e218079b8a3d122aada957",
+          "version": "0.2.0",
+          "published_at": "2026-12-09T02:50:00Z"
         }
       ]
     },
@@ -1115,7 +1125,7 @@
       },
       "HDREZKA": {
         "status": "verified",
-        "checked_at": "2026-12-09T02:33:37Z"
+        "checked_at": "2026-12-09T02:52:24Z"
       },
       "Torrent Styles": {
         "status": "verified",
@@ -1175,10 +1185,10 @@
       },
       "Lampa Sync Pro": {
         "status": "verified",
-        "checked_at": "2026-12-09T02:33:37Z"
+        "checked_at": "2026-12-09T02:52:24Z"
       }
     },
-    "last_checked_at": "2026-12-09T02:33:39Z",
+    "last_checked_at": "2026-12-09T02:52:28Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "1145756c88af5899b917c60dba9083627cc86da8",
@@ -1194,7 +1204,7 @@
         }
       ]
     },
-    "catalog_revision": 34,
-    "catalog_content_id": "6b81721fccfae0b0144337ad82ba4c27e2802d878af53c52975f9755745774a1"
+    "catalog_revision": 35,
+    "catalog_content_id": "7f0e5c0996948c6e70566f3a3b1cd8983e2ed5ee870edf98144b63caa06186cd"
   }
 }
