@@ -50,9 +50,9 @@
         {
           "name": "KinoPub Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@31c1724a13f3418e8975612a9ce4ad75cbc0d71e/kinopub.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@c481f58832d3ad218c343b53f6bcc300a7649e97/kinopub.js",
           "descr": "ALPHA: KinoPub в Lampa. Сезоны, качество, прогресс, переключение аудио и опциональная передача полного HLS4 внешнему плееру.",
-          "version": "0.1.11-alpha"
+          "version": "0.1.12-alpha"
         },
         {
           "name": "KP Rating Pro",
@@ -72,8 +72,8 @@
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
           "descr": "Universal Sync: автоматическая доставка новых закладок и обычной истории HDRezka в CUB; облачная сверка появления карточек и отдельные наблюдения сезона/серии. Без подмены таймкодов.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@e0f199273a4d0a0996619da7415f62088810bc36/lampa-sync-pro.js",
-          "version": "0.2.6"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@310fd1e79b207d2a9851f8953e3acc3a5388db2c/lampa-sync-pro.js",
+          "version": "0.2.7"
         }
       ]
     },
@@ -131,9 +131,9 @@
         {
           "name": "KinoPub Pro",
           "author": "Alexgood321",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@31c1724a13f3418e8975612a9ce4ad75cbc0d71e/kinopub.js",
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@c481f58832d3ad218c343b53f6bcc300a7649e97/kinopub.js",
           "descr": "ALPHA: KinoPub в Lampa. Сезоны, качество, прогресс, переключение аудио и опциональная передача полного HLS4 внешнему плееру.",
-          "version": "0.1.11-alpha"
+          "version": "0.1.12-alpha"
         },
         {
           "name": "Онлайн Мод",
@@ -258,8 +258,8 @@
           "name": "Lampa Sync Pro",
           "author": "Alexgood321",
           "descr": "Universal Sync: автоматическая доставка новых закладок и обычной истории HDRezka в CUB; облачная сверка появления карточек и отдельные наблюдения сезона/серии. Без подмены таймкодов.",
-          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@e0f199273a4d0a0996619da7415f62088810bc36/lampa-sync-pro.js",
-          "version": "0.2.6"
+          "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@310fd1e79b207d2a9851f8953e3acc3a5388db2c/lampa-sync-pro.js",
+          "version": "0.2.7"
         }
       ]
     },
@@ -438,12 +438,12 @@
       "KinoPub Pro": {
         "repo": "Alexgood321/lampa-plugins",
         "path": "kinopub.js",
-        "ref": "31c1724a13f3418e8975612a9ce4ad75cbc0d71e",
+        "ref": "c481f58832d3ad218c343b53f6bcc300a7649e97",
         "owned": true,
-        "sha": "31c1724a13f3418e8975612a9ce4ad75cbc0d71e",
-        "version": "0.1.11-alpha",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@31c1724a13f3418e8975612a9ce4ad75cbc0d71e/kinopub.js",
-        "published_at": "2026-12-09T19:12:57Z"
+        "sha": "c481f58832d3ad218c343b53f6bcc300a7649e97",
+        "version": "0.1.12-alpha",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-plugins@c481f58832d3ad218c343b53f6bcc300a7649e97/kinopub.js",
+        "published_at": "2026-12-09T19:25:11Z"
       },
       "KP Rating Pro": {
         "repo": "Alexgood321/lampa-plugins",
@@ -470,10 +470,10 @@
         "path": "lampa-sync-pro.js",
         "ref": "main",
         "owned": true,
-        "sha": "e0f199273a4d0a0996619da7415f62088810bc36",
-        "version": "0.2.6",
-        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@e0f199273a4d0a0996619da7415f62088810bc36/lampa-sync-pro.js",
-        "published_at": "2026-12-09T19:03:53Z"
+        "sha": "310fd1e79b207d2a9851f8953e3acc3a5388db2c",
+        "version": "0.2.7",
+        "link": "https://cdn.jsdelivr.net/gh/Alexgood321/lampa-sync-pro@310fd1e79b207d2a9851f8953e3acc3a5388db2c/lampa-sync-pro.js",
+        "published_at": "2026-12-09T19:27:30Z"
       }
     },
     "registered": {
@@ -950,6 +950,11 @@
           "sha": "31c1724a13f3418e8975612a9ce4ad75cbc0d71e",
           "version": "0.1.11-alpha",
           "published_at": "2026-12-09T19:12:57Z"
+        },
+        {
+          "sha": "c481f58832d3ad218c343b53f6bcc300a7649e97",
+          "version": "0.1.12-alpha",
+          "published_at": "2026-12-09T19:25:11Z"
         }
       ],
       "KP Rating Pro": [
@@ -1161,6 +1166,11 @@
           "sha": "e0f199273a4d0a0996619da7415f62088810bc36",
           "version": "0.2.6",
           "published_at": "2026-12-09T19:03:53Z"
+        },
+        {
+          "sha": "310fd1e79b207d2a9851f8953e3acc3a5388db2c",
+          "version": "0.2.7",
+          "published_at": "2026-12-09T19:27:30Z"
         }
       ]
     },
@@ -1228,7 +1238,7 @@
       },
       "KinoPub Pro": {
         "status": "verified",
-        "checked_at": "2026-12-09T19:18:59Z"
+        "checked_at": "2026-12-09T19:27:40Z"
       },
       "KP Rating Pro": {
         "status": "verified",
@@ -1240,10 +1250,10 @@
       },
       "Lampa Sync Pro": {
         "status": "verified",
-        "checked_at": "2026-12-09T19:04:02Z"
+        "checked_at": "2026-12-09T19:27:40Z"
       }
     },
-    "last_checked_at": "2026-12-09T19:19:01Z",
+    "last_checked_at": "2026-12-09T19:27:43Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "1145756c88af5899b917c60dba9083627cc86da8",
@@ -1259,7 +1269,7 @@
         }
       ]
     },
-    "catalog_revision": 43,
-    "catalog_content_id": "3e2acbd4861552c7a123586f0959648a37463c90ab25487f4967c2a7b3e52d66"
+    "catalog_revision": 44,
+    "catalog_content_id": "8cddb849980d7d95b42ff683e43044f4a451d62d78698d7e9069592a85116c1b"
   }
 }
