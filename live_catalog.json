@@ -1193,82 +1193,82 @@
     "verification": {
       "SURS Pro": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "Home Categories Pro": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "NUM Series Pro": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "HDREZKA": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "Torrent Styles": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "Navigation Bar": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "Продолжить просмотр": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "Онлайн Мод": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "Рейтинг КиноПоиск и IMDb": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "Настройка шапки": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "TraktTV": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "EasyTorrent": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "My Store": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "Lampa Shield Ads": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "LGBT Unblock": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "KinoPub Pro": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "KP Rating Pro": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "TorrServer Switch Pro": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:49:01Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       },
       "Lampa Sync Pro": {
         "status": "verified",
-        "checked_at": "2026-12-09T20:51:23Z"
+        "checked_at": "2026-12-10T08:26:21Z"
       }
     },
-    "last_checked_at": "2026-12-09T20:51:25Z",
+    "last_checked_at": "2026-12-10T08:26:22Z",
     "loader": {
       "path": "my_store_loader.js",
       "sha": "1145756c88af5899b917c60dba9083627cc86da8",
